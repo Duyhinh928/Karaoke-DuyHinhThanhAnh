@@ -8,28 +8,33 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     body {
-      background-color: #0b0d14;
-      color: #f1f5f9;
+      background-color: #090b12;
+      color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-    .glass-card {
-      background: #131724;
-      border: 1px solid #23293d;
-      border-radius: 16px;
+    .panel {
+      background: #121624;
+      border: 1px solid #222940;
+      border-radius: 14px;
+    }
+    .panel-soft {
+      background: #171c2e;
+      border: 1px solid #262f4a;
+      border-radius: 12px;
     }
     .custom-scroll::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     .custom-scroll::-webkit-scrollbar-track {
-      background: #0f131f;
+      background: #0d101b;
     }
     .custom-scroll::-webkit-scrollbar-thumb {
-      background: #2e3754;
+      background: #2c3654;
       border-radius: 999px;
     }
-    .btn-tap:active {
+    .btn-press:active {
       transform: scale(0.97);
     }
     .stage-fullscreen {
@@ -37,225 +42,234 @@
       inset: 0 !important;
       z-index: 9999 !important;
       border-radius: 0 !important;
-      background: #000 !important;
+      background: #05070d !important;
       display: flex !important;
       flex-direction: column !important;
     }
-    .stage-fullscreen .player-box {
+    .stage-fullscreen .player-frame-wrap {
       flex: 1 !important;
       aspect-ratio: auto !important;
       height: 100% !important;
+    }
+    .song-full-title {
+      white-space: normal !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+      word-break: break-word;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- TOP NAVBAR -->
-  <header class="sticky top-0 z-40 bg-[#0e111b]/95 backdrop-blur border-b border-[#23293d] px-3 py-2.5">
-    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
-      <!-- Brand -->
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 bg-[#0c0f1a]/95 backdrop-blur border-b border-[#1f263d] px-3 py-2">
+    <div class="max-w-[1460px] mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-pink-500/20">
-          <i class="fa-solid fa-microphone-lines text-white text-base"></i>
+        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-fuchsia-500 via-purple-500 to-indigo-600 flex items-center justify-center shadow-md">
+          <i class="fa-solid fa-microphone text-white text-sm"></i>
         </div>
         <div>
-          <h1 class="font-bold text-sm sm:text-base tracking-wide text-white leading-tight">KARAOKE DUY HINH THANH ANH</h1>
-          <div class="flex items-center gap-2 text-[11px] text-slate-400">
-            <span>YouTube Live • Auto-Next</span>
-            <span id="cloudStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 font-medium">
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Đang kết nối...
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-extrabold text-sm sm:text-base tracking-wide text-white">KARAOKE DUY HINH THANH ANH</h1>
+            <span id="cloudBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Cloud: DHTA-4105
             </span>
           </div>
+          <p class="text-[11px] text-slate-400">List Nhạc YouTube • Màn Hình TV Riêng • PC & iPad</p>
         </div>
       </div>
 
-      <!-- Action Buttons -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button onclick="toggleStageMode()" id="btnStageMode" class="btn-tap px-3 py-2 rounded-xl bg-[#1a2033] hover:bg-[#232b45] border border-[#2d3654] text-xs sm:text-sm font-medium text-sky-300 flex items-center gap-1.5">
-          <i class="fa-solid fa-expand"></i>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button onclick="toggleStageMode()" id="btnStageMode" class="btn-press px-3 py-1.5 rounded-lg bg-[#192036] hover:bg-[#222c4a] border border-[#2c385c] text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+          <i class="fa-solid fa-expand text-sky-400"></i>
           <span>Duy Hinh Ca Nhạc</span>
         </button>
 
-        <button onclick="openTvWindow()" id="btnOpenTv" class="btn-tap px-3 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600/20 to-indigo-600/20 hover:from-fuchsia-600/30 hover:to-indigo-600/30 border border-fuchsia-500/40 text-xs sm:text-sm font-medium text-fuchsia-300 flex items-center gap-1.5">
-          <i class="fa-solid fa-tv"></i>
-          <span>Màn Hình TV Riêng</span>
+        <button onclick="openTvWindow()" id="btnOpenTv" class="btn-press px-3 py-1.5 rounded-lg bg-[#241838] hover:bg-[#31204c] border border-fuchsia-500/40 text-xs font-semibold text-fuchsia-200 flex items-center gap-1.5">
+          <i class="fa-solid fa-tv text-fuchsia-400"></i>
+          <span>Chuyển Màn Hình TV</span>
         </button>
 
-        <button onclick="closeTvWindow()" id="btnCloseTv" class="hidden btn-tap px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-xs sm:text-sm font-medium text-rose-300 flex items-center gap-1.5">
+        <button onclick="closeTvWindow()" id="btnCloseTv" class="hidden btn-press px-3 py-1.5 rounded-lg bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/50 text-xs font-semibold text-rose-200 flex items-center gap-1.5">
           <i class="fa-solid fa-power-off"></i>
-          <span>Tắt Cửa Sổ TV</span>
+          <span>Tắt TV</span>
         </button>
 
-        <button onclick="openSyncModal()" class="btn-tap px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5 shadow-md shadow-indigo-600/20">
-          <i class="fa-solid fa-cloud-arrow-up"></i>
-          <span>Đồng Bộ & Sao Lưu</span>
+        <button onclick="openSyncModal()" class="btn-press px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center gap-1.5">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Đồng Bộ</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- MAIN WORKSPACE -->
-  <main class="flex-1 max-w-[1440px] w-full mx-auto p-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-[1460px] w-full mx-auto p-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
 
-    <!-- LEFT COLUMN: VIDEO STAGE & LIVE QUEUE (7 cols) -->
+    <!-- LEFT COLUMN (7 COLS): PLAYER + NOW PLAYING BAR + NEXT SONGS LIST -->
     <div class="lg:col-span-7 flex flex-col gap-3">
 
       <!-- PLAYER CARD -->
-      <section id="stageCard" class="glass-card p-3 flex flex-col gap-2.5">
-        <!-- Stage Top Bar -->
+      <section id="stageCard" class="panel p-3 flex flex-col gap-2.5">
+        <!-- Top Source & Server Bar -->
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <span id="nowPlayingBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-slate-800 text-slate-400">Chờ phát</span>
-              <span id="nowSingerBadge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-semibold bg-pink-500/20 text-pink-300 border border-pink-500/30"></span>
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                <i class="fa-solid fa-repeat mr-1"></i>Tự động qua bài
-              </span>
-            </div>
-            <h2 id="nowPlayingTitle" class="text-sm sm:text-base font-bold text-white truncate mt-1">Chưa chọn bài hát — Chọn từ Hàng Chờ hoặc Danh Sách bên phải</h2>
+          <div class="flex items-center gap-1.5">
+            <span class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-list-ul"></i> Link YouTube
+            </span>
           </div>
 
           <div class="flex items-center gap-1.5">
-            <button onclick="setEmbedServer(1)" id="srvBtn1" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40">Server 1</button>
-            <button onclick="setEmbedServer(2)" id="srvBtn2" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700">Server 2</button>
-            <button onclick="toggleStageMode()" id="btnExitStage" class="hidden px-3 py-1 rounded-lg text-xs font-semibold bg-rose-600 text-white">Thu Nhỏ</button>
+            <button onclick="setServer(1)" id="srv1" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-500/25 text-indigo-300 border border-indigo-400/50">Server 1</button>
+            <button onclick="setServer(2)" id="srv2" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#181e30] text-slate-400 border border-[#283252]">Server 2</button>
+            <button onclick="setServer(3)" id="srv3" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#181e30] text-slate-400 border border-[#283252]">Server 3</button>
+            <button onclick="openCurrentYoutube()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#1c2236] hover:bg-[#262f4a] text-rose-300 border border-[#2f3a5e] flex items-center gap-1">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Mở YT
+            </button>
+            <button onclick="toggleStageMode()" id="btnExitStage" class="hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-600 text-white">Thu Nhỏ</button>
           </div>
         </div>
 
-        <!-- Video Box -->
-        <div class="player-box relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-[#23293d] flex items-center justify-center">
+        <!-- Video Viewport -->
+        <div class="player-frame-wrap relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-[#232b45] flex items-center justify-center">
           <div id="playerMount" class="w-full h-full flex items-center justify-center">
-            <div class="text-center p-6 max-w-md">
-              <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-[#161c2e] border border-[#283252] flex items-center justify-center text-pink-400 text-2xl">
-                <i class="fa-solid fa-music"></i>
-              </div>
-              <p class="text-slate-300 font-semibold text-sm sm:text-base">Sẵn sàng hát Karaoke</p>
-              <p class="text-slate-500 text-xs mt-1">Dán link YouTube hoặc bấm <b>Hát Ngay</b> / <b>+ Chờ</b> từ danh sách của Duy Hinh & Thanh Anh.</p>
+            <div class="text-center p-5 max-w-md">
+              <i class="fa-solid fa-compact-disc fa-spin text-3xl text-fuchsia-400 mb-2"></i>
+              <p class="text-white font-bold text-sm sm:text-base">Sẵn sàng phát Karaoke</p>
+              <p class="text-slate-400 text-xs mt-1">Chọn bài ở danh sách bên phải, thêm vào List Kế Tiếp hoặc dán link YouTube mới.</p>
             </div>
           </div>
 
-          <!-- TV Mirror Overlay Notice -->
-          <div id="tvMirrorBanner" class="hidden absolute inset-0 bg-[#0b0e18]/95 flex flex-col items-center justify-center p-4 text-center z-10">
+          <!-- TV Active Overlay -->
+          <div id="tvActiveOverlay" class="hidden absolute inset-0 bg-[#090c16]/95 flex flex-col items-center justify-center p-4 text-center z-10">
             <i class="fa-solid fa-tv text-3xl text-fuchsia-400 mb-2"></i>
-            <p class="text-white font-bold text-sm sm:text-base">Đang phát trên Cửa Sổ Màn Hình TV Riêng</p>
-            <p class="text-slate-400 text-xs mt-1 max-w-sm">Hết bài trên TV sẽ tự động chuyển sang bài kế tiếp trong Hàng Chờ. Bấm <b>STOP</b> hoặc <b>Qua Bài</b> bên dưới để điều khiển ngay.</p>
-            <div class="flex gap-2 mt-3">
-              <button onclick="playOnMainHere()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-600">Phát thêm tại máy này</button>
-            </div>
+            <p class="text-white font-bold text-sm sm:text-base">Đang trình chiếu trên Cửa Sổ Màn Hình TV</p>
+            <p class="text-slate-400 text-xs mt-1 max-w-sm">Khi hết bài, TV tự động phát tiếp bài kế tiếp trong danh sách. Dùng nút <b>Stop</b> hoặc <b>Qua Bài</b> bên dưới để điều khiển.</p>
+            <button onclick="playAlsoOnMain()" class="mt-3 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-600">
+              Phát thêm trên màn hình này
+            </button>
           </div>
         </div>
 
-        <!-- Transport Controls (STOP / NEXT / OPEN YT) -->
-        <div class="grid grid-cols-3 gap-2 pt-0.5">
-          <button onclick="hardStopPlayback()" class="btn-tap py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-600/20">
-            <i class="fa-solid fa-stop"></i>
-            <span>STOP (Dừng Hẳn)</span>
-          </button>
+        <!-- Now Playing & Stop / Next Bar (No Tone/Tempo) -->
+        <div class="panel-soft p-2.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="statusTag" class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-slate-700 text-slate-300">CHỜ PHÁT</span>
+              <span id="singerTag" class="hidden px-2 py-0.5 rounded text-[10px] font-bold bg-pink-500/20 text-pink-300 border border-pink-500/30"></span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-300">Tự động sang bài kế</span>
+            </div>
+            <div id="currentTitleText" class="song-full-title text-sm font-bold text-white mt-1 leading-snug">
+              Chưa có bài hát nào đang phát
+            </div>
+          </div>
 
-          <button onclick="playNextInQueue()" class="btn-tap py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20">
-            <i class="fa-solid fa-forward-step"></i>
-            <span>Qua Bài Kế Tiếp</span>
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="hardStop()" class="btn-press px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow">
+              <i class="fa-solid fa-stop"></i> Stop
+            </button>
 
-          <button onclick="openCurrentOnYoutube()" class="btn-tap py-2.5 px-3 rounded-xl bg-[#1c2236] hover:bg-[#252d47] border border-[#2f3959] text-slate-200 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2">
-            <i class="fa-brands fa-youtube text-red-500"></i>
-            <span>Mở App YouTube</span>
-          </button>
+            <button onclick="playNextSong()" class="btn-press px-3.5 py-2 rounded-lg bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-400 hover:to-rose-400 text-white text-xs font-extrabold flex items-center gap-1.5 shadow">
+              <span>Qua Bài</span>
+              <i class="fa-solid fa-forward-step"></i>
+            </button>
+          </div>
         </div>
       </section>
 
-      <!-- LIVE QUEUE (HÀNG CHỜ NGƯỜI KẾ TIẾP) -->
-      <section class="glass-card p-3 flex flex-col gap-2.5">
-        <div class="flex items-center justify-between">
+      <!-- NEXT SONGS LIST (DANH SÁCH BÀI HÁT KẾ TIẾP - TỰ ĐỘNG PHÁT KHI HẾT BÀI) -->
+      <section class="panel p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <h3 class="font-bold text-sm sm:text-base text-white">Hàng Chờ Hát Live (Tự Động Chạy Kế Tiếp)</h3>
-            <span id="queueCountBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">0 bài</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400"></span>
+            <h3 class="font-bold text-sm text-white">Danh Sách Bài Hát Kế Tiếp (Hết bài tự chạy)</h3>
+            <span id="nextListCount" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-fuchsia-500/20 text-fuchsia-300">0 bài</span>
           </div>
-          <button onclick="clearQueue()" class="text-xs text-slate-400 hover:text-rose-400 px-2 py-1 rounded-lg hover:bg-slate-800/60">
-            <i class="fa-solid fa-trash-can mr-1"></i>Xóa hàng chờ
+          <button onclick="clearNextList()" class="text-xs text-slate-400 hover:text-rose-400 px-2 py-1 rounded-lg hover:bg-slate-800/60">
+            <i class="fa-solid fa-broom mr-1"></i>Xóa danh sách kế tiếp
           </button>
         </div>
 
-        <div id="queueListContainer" class="flex flex-col gap-2 max-h-[260px] overflow-y-auto custom-scroll pr-1">
-          <!-- Queue items rendered here -->
+        <div id="nextListContainer" class="flex flex-col gap-2 max-h-[250px] overflow-y-auto custom-scroll pr-1">
+          <!-- Next songs rendered here -->
         </div>
       </section>
 
     </div>
 
-    <!-- RIGHT COLUMN: ADD SONG + FAVORITE LISTS BY SINGER (5 cols) -->
+    <!-- RIGHT COLUMN (5 COLS): ADD SONG + FAVORITE LIST BY SINGER -->
     <div class="lg:col-span-5 flex flex-col gap-3">
 
-      <!-- ADD NEW YOUTUBE SONG -->
-      <section class="glass-card p-3 flex flex-col gap-2.5">
+      <!-- ADD SONG BOX -->
+      <section class="panel p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
-          <h3 class="font-bold text-sm text-white flex items-center gap-2">
-            <i class="fa-solid fa-circle-plus text-pink-500"></i>
-            <span>Thêm Bài Hát YouTube Mới</span>
+          <h3 class="font-bold text-sm text-white flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-pink-500"></span>
+            <span>Thêm Bài Hát Mới</span>
           </h3>
-          <button onclick="pasteClipboardLink()" class="btn-tap px-2.5 py-1 rounded-lg bg-[#1d243b] hover:bg-[#27304f] border border-[#323d63] text-xs text-sky-300 font-medium">
-            <i class="fa-regular fa-clipboard mr-1"></i>Dán Link Nhanh
+          <button onclick="pasteLink()" class="btn-press px-2.5 py-1 rounded-lg bg-[#1b2238] hover:bg-[#242e4d] border border-[#2e3b63] text-[11px] font-semibold text-sky-300">
+            <i class="fa-regular fa-paste mr-1"></i>Dán Link
           </button>
         </div>
 
-        <div class="flex flex-col gap-2">
-          <input id="inputYtUrl" type="text" placeholder="Dán link YouTube (youtu.be/... hoặc youtube.com/watch?v=...)" class="w-full px-3 py-2.5 rounded-xl bg-[#0c0f18] border border-[#27304d] focus:border-pink-500 focus:outline-none text-sm text-white placeholder-slate-500" />
+        <input id="ytUrlInput" type="text" placeholder="Dán link YouTube (watch, youtu.be, shorts)" class="w-full px-3 py-2 rounded-xl bg-[#0b0e18] border border-[#252e4a] focus:border-indigo-500 focus:outline-none text-xs sm:text-sm text-white placeholder-slate-500" />
 
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <input id="inputSongTitle" type="text" placeholder="Tên bài hát (tự lấy nếu để trống)" class="sm:col-span-7 px-3 py-2 rounded-xl bg-[#0c0f18] border border-[#27304d] focus:border-pink-500 focus:outline-none text-sm text-white placeholder-slate-500" />
-            <select id="selectAddSinger" class="sm:col-span-5 px-3 py-2 rounded-xl bg-[#0c0f18] border border-[#27304d] focus:border-pink-500 focus:outline-none text-sm text-white">
-              <!-- Populated dynamically -->
-            </select>
-          </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input id="songTitleInput" type="text" placeholder="Tên bài hát (tự lấy nếu để trống)" class="sm:col-span-7 px-3 py-2 rounded-xl bg-[#0b0e18] border border-[#252e4a] focus:border-indigo-500 focus:outline-none text-xs sm:text-sm text-white placeholder-slate-500" />
+          <select id="singerSelect" class="sm:col-span-5 px-3 py-2 rounded-xl bg-[#0b0e18] border border-[#252e4a] focus:border-indigo-500 focus:outline-none text-xs sm:text-sm text-white font-medium">
+            <!-- Singers -->
+          </select>
+        </div>
 
-          <div class="grid grid-cols-3 gap-2">
-            <button onclick="handleAddSong('library')" class="btn-tap py-2.5 px-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-heart"></i>
-              <span>Lưu Favorite</span>
-            </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="addSongAction('favorite_and_next')" class="btn-press py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow">
+            <i class="fa-solid fa-plus"></i>
+            <span>Lưu Favorite & Vào List</span>
+          </button>
 
-            <button onclick="handleAddSong('queue')" class="btn-tap py-2.5 px-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-list-ol"></i>
-              <span>+ Hàng Chờ</span>
-            </button>
-
-            <button onclick="handleAddSong('now')" class="btn-tap py-2.5 px-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-play"></i>
-              <span>Hát Ngay</span>
-            </button>
-          </div>
+          <button onclick="addSongAction('play_now')" class="btn-press py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow">
+            <i class="fa-solid fa-play"></i>
+            <span>Hát Ngay</span>
+          </button>
         </div>
       </section>
 
-      <!-- SINGER FAVORITES & SONG LIBRARY -->
-      <section class="glass-card p-3 flex-1 flex flex-col gap-2.5 min-h-[380px]">
+      <!-- FAVORITE LIST BY SINGER -->
+      <section class="panel p-3 flex-1 flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="font-bold text-sm text-white flex items-center gap-1.5">
+          <h3 class="font-bold text-xs uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
             <i class="fa-solid fa-heart text-pink-500"></i>
             <span>FAVORITE LIST THEO NGƯỜI HÁT</span>
           </h3>
-          <button onclick="promptAddSinger()" class="btn-tap px-2.5 py-1 rounded-lg bg-[#1d243b] hover:bg-[#283252] border border-[#323e66] text-xs text-pink-300 font-medium">
-            <i class="fa-solid fa-user-plus mr-1"></i>Thêm Người
+          <button onclick="addNewSinger()" class="btn-press px-2.5 py-1 rounded-lg bg-[#1b2238] hover:bg-[#252f4f] border border-[#2e3b63] text-xs font-semibold text-slate-200 flex items-center gap-1">
+            <i class="fa-solid fa-user-plus text-pink-400"></i>
+            <span>+ Thêm Người Hát</span>
           </button>
         </div>
 
-        <!-- Singer Tabs -->
-        <div id="singerTabsContainer" class="flex items-center gap-1.5 overflow-x-auto custom-scroll pb-1">
-          <!-- Tabs rendered here -->
+        <!-- Singer Pills -->
+        <div id="singerTabs" class="flex items-center gap-1.5 flex-wrap">
+          <!-- Singer pills -->
         </div>
 
-        <!-- Search Filter -->
+        <!-- Section Header + Search -->
+        <div class="flex items-center justify-between pt-0.5">
+          <div class="flex items-center gap-2">
+            <span id="libraryTitle" class="text-sm font-bold text-white">Tất Cả Bài Hát</span>
+            <span id="libraryCountPill" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300">0 bài</span>
+          </div>
+        </div>
+
         <div class="relative">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-          <input id="inputSearchSong" oninput="renderSongLibrary()" type="text" placeholder="Tìm nhanh bài hát trong danh sách..." class="w-full pl-8 pr-8 py-2 rounded-xl bg-[#0c0f18] border border-[#252d47] focus:border-sky-500 focus:outline-none text-xs sm:text-sm text-white placeholder-slate-500" />
-          <button onclick="document.getElementById('inputSearchSong').value=''; renderSongLibrary();" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs">
+          <input id="searchInput" oninput="renderLibrary()" type="text" placeholder="Tìm tên bài hát trong danh sách..." class="w-full pl-8 pr-8 py-2 rounded-xl bg-[#0b0e18] border border-[#242d47] focus:border-indigo-500 focus:outline-none text-xs sm:text-sm text-white placeholder-slate-500" />
+          <button onclick="document.getElementById('searchInput').value=''; renderLibrary();" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
 
-        <!-- Song Items List -->
-        <div id="songLibraryContainer" class="flex-1 flex flex-col gap-2 max-h-[430px] overflow-y-auto custom-scroll pr-1">
+        <!-- Song Library Items (Full Song Title Visible) -->
+        <div id="libraryContainer" class="flex-1 flex flex-col gap-2 max-h-[470px] overflow-y-auto custom-scroll pr-1">
           <!-- Songs rendered here -->
         </div>
       </section>
@@ -265,71 +279,60 @@
 
   <!-- SYNC & BACKUP MODAL -->
   <div id="syncModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="glass-card w-full max-w-md p-4 flex flex-col gap-3 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-[#23293d] pb-2.5">
-        <h3 class="font-bold text-base text-white flex items-center gap-2">
+    <div class="panel w-full max-w-md p-4 flex flex-col gap-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#222940] pb-2">
+        <h3 class="font-bold text-sm sm:text-base text-white flex items-center gap-2">
           <i class="fa-solid fa-cloud text-indigo-400"></i>
-          <span>Đồng Bộ Giữa Các Máy (PC & iPad)</span>
+          <span>Đồng Bộ Phòng & Sao Lưu</span>
         </h3>
         <button onclick="closeSyncModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <div class="flex flex-col gap-2">
-        <label class="text-xs font-semibold text-slate-300">Mã Phòng Gia Đình (Nhập giống nhau trên PC & iPad)</label>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-slate-300">Mã Phòng Gia Đình (PC & iPad dùng chung)</label>
         <div class="flex gap-2">
-          <input id="inputRoomId" type="text" value="DHTA-4105" class="flex-1 px-3 py-2 rounded-xl bg-[#0b0e17] border border-[#2c3654] text-sm font-bold tracking-wider text-amber-300 uppercase focus:outline-none focus:border-indigo-500" />
-          <button onclick="applyRoomId()" class="btn-tap px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm">
-            Kết Nối
+          <input id="roomCodeInput" type="text" value="DHTA-4105" class="flex-1 px-3 py-2 rounded-xl bg-[#0a0d16] border border-[#2b3554] text-sm font-bold text-amber-300 uppercase focus:outline-none" />
+          <button onclick="saveRoomCode()" class="btn-press px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
+            Áp Dụng
           </button>
         </div>
-        <p class="text-[11px] text-slate-400">Khi dùng chung mã phòng <b class="text-amber-300">DHTA-4105</b>, danh sách bài hát, Favorite của Duy Hinh, Thanh Anh và Hàng Chờ Live sẽ tự động đồng bộ theo thời gian thực.</p>
       </div>
 
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button onclick="pullFromCloud(true)" class="btn-tap py-2.5 px-3 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 font-semibold text-xs flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-cloud-arrow-down"></i>
-          <span>Tải Từ Cloud Về</span>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="syncPull(true)" class="btn-press py-2 px-3 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-semibold">
+          <i class="fa-solid fa-cloud-arrow-down mr-1"></i> Tải Từ Cloud
         </button>
-        <button onclick="pushToCloud(true)" class="btn-tap py-2.5 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-semibold text-xs flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-cloud-arrow-up"></i>
-          <span>Đẩy Lên Cloud</span>
+        <button onclick="syncPush(true)" class="btn-press py-2 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">
+          <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Đẩy Lên Cloud
         </button>
       </div>
 
-      <div class="border-t border-[#23293d] pt-2.5 flex flex-col gap-2">
-        <span class="text-xs font-semibold text-slate-300">Sao Lưu Dự Phòng File JSON</span>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="exportJsonFile()" class="btn-tap py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-download"></i>
-            <span>Xuất File .JSON</span>
-          </button>
-          <label class="btn-tap py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer">
-            <i class="fa-solid fa-upload"></i>
-            <span>Nhập File .JSON</span>
-            <input type="file" accept=".json" onchange="importJsonFile(event)" class="hidden" />
-          </label>
-        </div>
+      <div class="border-t border-[#222940] pt-2.5 grid grid-cols-2 gap-2">
+        <button onclick="exportJson()" class="btn-press py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
+          <i class="fa-solid fa-download mr-1"></i> Xuất File .JSON
+        </button>
+        <label class="btn-press py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold text-center cursor-pointer">
+          <i class="fa-solid fa-upload mr-1"></i> Nhập File .JSON
+          <input type="file" accept=".json" onchange="importJson(event)" class="hidden" />
+        </label>
       </div>
     </div>
   </div>
 
-  <!-- TOAST NOTIFICATION -->
-  <div id="toastBox" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[10000] pointer-events-none transition-all duration-300 opacity-0 translate-y-3">
-    <div id="toastText" class="px-4 py-2 rounded-full bg-slate-900/95 border border-slate-700 text-white text-xs sm:text-sm font-medium shadow-xl"></div>
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[10000] pointer-events-none transition-all duration-300 opacity-0 translate-y-2">
+    <div id="toastMsg" class="px-4 py-2 rounded-full bg-slate-900/95 border border-slate-700 text-white text-xs sm:text-sm font-medium shadow-xl"></div>
   </div>
 
-  <!-- YOUTUBE IFRAME API & FIREBASE SDK -->
+  <!-- YOUTUBE IFRAME API & FIREBASE -->
   <script src="https://www.youtube.com/iframe_api"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
-    // ==========================================
-    // 1. DEFAULT CONFIG & INITIAL DATA
-    // ==========================================
-    const DEFAULT_FIREBASE_CONFIG = {
+    const FIREBASE_CFG = {
       apiKey: "AIzaSyCAJnFUuPo_wUFnl30CQZZJQ28ICBQ0ubc",
       authDomain: "karaoke-duy-hinh-thanh-anh.firebaseapp.com",
       projectId: "karaoke-duy-hinh-thanh-anh",
@@ -339,147 +342,299 @@
       measurementId: "G-P1PY0WBT7H"
     };
 
-    const STORAGE_KEY = "karaoke_dhta_lean_v2";
-    const TV_CMD_KEY = "karaoke_dhta_tv_cmd_v2";
+    const STORE_KEY = "karaoke_dhta_ui_clean_v1";
+    const TV_KEY = "karaoke_dhta_ui_clean_tv_v1";
 
     const DEFAULT_SINGERS = ["Duy Hinh", "Thanh Anh"];
     const DEFAULT_SONGS = [
-      { id: "s1", videoId: "7EVdqo3dSA0", title: "Karaoke Nhạc Trữ Tình Tuyển Chọn", singers: ["Duy Hinh", "Thanh Anh"], addedAt: 1700000001000 },
-      { id: "s2", videoId: "fLexgOxsZu0", title: "Karaoke Song Ca Hay Nhất", singers: ["Thanh Anh"], addedAt: 1700000002000 }
+      { id: "s_1", videoId: "7EVdqo3dSA0", title: "Karaoke Nhạc Trữ Tình Tuyển Chọn", singers: ["Thanh Anh"] },
+      { id: "s_2", videoId: "fLexgOxsZu0", title: "Karaoke Song Ca Hay Nhất", singers: ["Duy Hinh", "Thanh Anh"] }
     ];
 
-    let state = {
+    let appState = {
       roomId: "DHTA-4105",
       singers: [...DEFAULT_SINGERS],
-      activeSingerTab: "ALL",
+      activeSinger: "ALL",
       songs: [...DEFAULT_SONGS],
-      queue: [],
+      nextList: [], // Danh sách bài hát kế tiếp (tự động chạy khi hết bài)
       currentSong: null,
-      embedServer: 1,
-      tvWindowOpen: false,
-      playMainWhileTvOpen: false,
-      updatedAt: Date.now()
+      server: 1,
+      playAlsoOnMain: false
     };
 
     let db = null;
-    let unsubscribeRoom = null;
-    let isRemoteApplying = false;
-    let tvPopup = null;
-    let tvChannel = null;
-    let ytMainPlayer = null;
-    let ytApiReady = false;
-    let autoNextLock = false;
-
-    window.onYouTubeIframeAPIReady = function () {
-      ytApiReady = true;
-    };
+    let roomUnsub = null;
+    let applyingCloud = false;
+    let tvWin = null;
+    let tvChan = null;
+    let ytPlayer = null;
+    let autoAdvanceLock = false;
 
     try {
       if ("BroadcastChannel" in window) {
-        tvChannel = new BroadcastChannel("karaoke_dhta_tv_channel_v2");
-        tvChannel.onmessage = (e) => handleTvFeedback(e.data);
+        tvChan = new BroadcastChannel("karaoke_dhta_clean_chan");
+        tvChan.onmessage = (ev) => {
+          if (ev.data && ev.data.type === "TV_ENDED") handleSongEnded();
+        };
       }
     } catch (e) {}
 
-    window.addEventListener("message", (e) => handleTvFeedback(e.data));
+    window.addEventListener("message", (ev) => {
+      if (ev.data && ev.data.type === "TV_ENDED") handleSongEnded();
+    });
 
-    function handleTvFeedback(pkt) {
-      if (!pkt || pkt.type !== "TV_SONG_ENDED") return;
-      triggerAutoNext("TV");
-    }
+    function handleSongEnded() {
+      if (autoAdvanceLock) return;
+      autoAdvanceLock = true;
+      setTimeout(() => { autoAdvanceLock = false; }, 1200);
 
-    function triggerAutoNext(source) {
-      if (autoNextLock) return;
-      autoNextLock = true;
-      setTimeout(() => { autoNextLock = false; }, 1200);
-
-      if (state.queue.length > 0) {
-        playNextInQueue();
+      if (appState.nextList.length > 0) {
+        playNextSong();
       } else {
-        hardStopPlayback(true);
-        showToast("Đã hát hết danh sách Hàng Chờ!");
+        hardStop(true);
+        notify("Đã hết danh sách bài hát kế tiếp!");
       }
     }
 
-    // ==========================================
-    // 2. SAFE STORAGE & HELPERS
-    // ==========================================
-    function saveLocal() {
+    function notify(text) {
+      const box = document.getElementById("toast");
+      const msg = document.getElementById("toastMsg");
+      msg.textContent = text;
+      box.classList.remove("opacity-0", "translate-y-2");
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => {
+        box.classList.add("opacity-0", "translate-y-2");
+      }, 2600);
+    }
+
+    function esc(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORE_KEY, JSON.stringify({
+          roomId: appState.roomId,
+          singers: appState.singers,
+          songs: appState.songs,
+          nextList: appState.nextList,
+          server: appState.server
+        }));
       } catch (e) {}
     }
 
-    function loadLocal() {
+    function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object") {
-            state.roomId = parsed.roomId || "DHTA-4105";
-            state.singers = Array.isArray(parsed.singers) && parsed.singers.length ? parsed.singers : [...DEFAULT_SINGERS];
-            state.songs = Array.isArray(parsed.songs) ? parsed.songs : [...DEFAULT_SONGS];
-            state.queue = Array.isArray(parsed.queue) ? parsed.queue : [];
-            state.embedServer = parsed.embedServer || 1;
-          }
-        }
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.roomId) appState.roomId = d.roomId;
+        if (Array.isArray(d.singers) && d.singers.length) appState.singers = d.singers;
+        if (Array.isArray(d.songs)) appState.songs = d.songs;
+        if (Array.isArray(d.nextList)) appState.nextList = d.nextList;
+        if (d.server) appState.server = d.server;
       } catch (e) {}
     }
 
-    function showToast(msg) {
-      const box = document.getElementById("toastBox");
-      const text = document.getElementById("toastText");
-      text.textContent = msg;
-      box.classList.remove("opacity-0", "translate-y-3");
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        box.classList.add("opacity-0", "translate-y-3");
-      }, 2800);
-    }
-
-    function extractYouTubeId(input) {
-      if (!input) return null;
-      const str = input.trim();
-      if (/^[a-zA-Z0-9_-]{11}$/.test(str)) return str;
-      const patterns = [
+    function parseYtId(val) {
+      if (!val) return null;
+      const v = val.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+      const res = [
         /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/,
         /[?&]v=([a-zA-Z0-9_-]{11})/
       ];
-      for (const re of patterns) {
-        const m = str.match(re);
+      for (const r of res) {
+        const m = v.match(r);
         if (m && m[1]) return m[1];
       }
       return null;
     }
 
-    async function fetchYoutubeTitle(videoId) {
+    async function lookupYtTitle(vid) {
       try {
-        const res = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${videoId}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.title) return data.title;
+        const r = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${vid}`);
+        if (r.ok) {
+          const j = await r.json();
+          if (j && j.title) return j.title;
         }
       } catch (e) {}
-      return `Karaoke YouTube (${videoId})`;
+      return `Karaoke YouTube (${vid})`;
     }
 
-    // ==========================================
-    // 3. FIREBASE REAL-TIME SYNC
-    // ==========================================
-    function setCloudBadge(status, label) {
-      const el = document.getElementById("cloudStatusBadge");
+    // FIREBASE SYNC
+    function updateCloudBadge(mode, text) {
+      const el = document.getElementById("cloudBadge");
       if (!el) return;
-      if (status === "online") {
-        el.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold";
-        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ${label}`;
-      } else if (status === "syncing") {
-        el.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-medium";
-        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping"></span> ${label}`;
+      if (mode === "ok") {
+        el.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ${text}`;
       } else {
-        el.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 font-medium";
-        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> ${label}`;
+        el.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30";
+        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> ${text}`;
       }
     }
 
-    function initFirebase() {
-      try
+    function initCloud() {
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CFG);
+        db = firebase.firestore();
+        bindRoom(appState.roomId);
+      } catch (e) {
+        updateCloudBadge("warn", "Lưu cục bộ");
+      }
+    }
+
+    function bindRoom(room) {
+      if (!db || !room) return;
+      if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+      const ref = db.collection("karaoke_rooms").doc(room);
+      roomUnsub = ref.onSnapshot((snap) => {
+        updateCloudBadge("ok", `Cloud: ${room}`);
+        if (!snap.exists) {
+          syncPush(false);
+          return;
+        }
+        const d = snap.data();
+        if (!d) return;
+        applyingCloud = true;
+        if (Array.isArray(d.singers) && d.singers.length) appState.singers = d.singers;
+        if (Array.isArray(d.songs)) appState.songs = d.songs;
+        if (Array.isArray(d.nextList)) appState.nextList = d.nextList;
+        saveState();
+        renderAll();
+        applyingCloud = false;
+      }, () => {
+        updateCloudBadge("warn", "Offline");
+      });
+    }
+
+    async function syncPush(showMsg = false) {
+      saveState();
+      if (!db || applyingCloud) return;
+      try {
+        await db.collection("karaoke_rooms").doc(appState.roomId).set({
+          singers: appState.singers,
+          songs: appState.songs,
+          nextList: appState.nextList,
+          updatedAt: Date.now()
+        }, { merge: true });
+        if (showMsg) notify(`Đã đồng bộ lên phòng ${appState.roomId}`);
+      } catch (e) {
+        if (showMsg) notify("Đã lưu trên máy");
+      }
+    }
+
+    async function syncPull(showMsg = false) {
+      if (!db) return;
+      try {
+        const snap = await db.collection("karaoke_rooms").doc(appState.roomId).get();
+        if (snap.exists) {
+          const d = snap.data();
+          applyingCloud = true;
+          if (Array.isArray(d.singers) && d.singers.length) appState.singers = d.singers;
+          if (Array.isArray(d.songs)) appState.songs = d.songs;
+          if (Array.isArray(d.nextList)) appState.nextList = d.nextList;
+          saveState();
+          renderAll();
+          applyingCloud = false;
+          if (showMsg) notify("Đã tải dữ liệu mới nhất từ Cloud");
+        }
+      } catch (e) {}
+    }
+
+    // PLAYER, STOP & AUTO-NEXT
+    function emitTv(pkt) {
+      const payload = { ...pkt, ts: Date.now() };
+      try { localStorage.setItem(TV_KEY, JSON.stringify(payload)); } catch (e) {}
+      try { if (tvChan) tvChan.postMessage(payload); } catch (e) {}
+      try { if (tvWin && !tvWin.closed) tvWin.postMessage(payload, "*"); } catch (e) {}
+    }
+
+    function clearMainStage() {
+      if (ytPlayer) {
+        try { ytPlayer.destroy(); } catch (e) {}
+        ytPlayer = null;
+      }
+      const mount = document.getElementById("playerMount");
+      mount.querySelectorAll("iframe").forEach(f => {
+        try { f.src = "about:blank"; } catch (e) {}
+      });
+      mount.innerHTML = `
+        <div class="text-center p-5 max-w-md">
+          <i class="fa-solid fa-stop text-3xl text-rose-400 mb-2"></i>
+          <p class="text-white font-bold text-sm">Đã dừng phát nhạc</p>
+          <p class="text-slate-400 text-xs mt-1">Bấm <b>Qua Bài</b> hoặc chọn bài mới để hát tiếp.</p>
+        </div>
+      `;
+    }
+
+    function hardStop(silent = false) {
+      appState.currentSong = null;
+      clearMainStage();
+      emitTv({ type: "STOP" });
+      refreshNowPlaying();
+      if (!silent) notify("Đã dừng hẳn nhạc (STOP)");
+    }
+
+    function mountMainPlayer(videoId) {
+      const mount = document.getElementById("playerMount");
+      if (ytPlayer) {
+        try { ytPlayer.destroy(); } catch (e) {}
+        ytPlayer = null;
+      }
+      mount.innerHTML = `<div id="ytMainBox" class="w-full h-full"></div>`;
+
+      if (window.YT && window.YT.Player) {
+        const host = appState.server === 2 ? "https://www.youtube-nocookie.com" : "https://www.youtube.com";
+        ytPlayer = new YT.Player("ytMainBox", {
+          host,
+          width: "100%",
+          height: "100%",
+          videoId,
+          playerVars: { autoplay: 1, rel: 0, playsinline: 1 },
+          events: {
+            onStateChange: (ev) => {
+              if (ev.data === 0) handleSongEnded();
+            }
+          }
+        });
+      } else {
+        const host = appState.server === 2 ? "https://www.youtube-nocookie.com" : "https://www.youtube.com";
+        mount.innerHTML = `<iframe class="w-full h-full border-0" src="${host}/embed/${videoId}?autoplay=1&rel=0&playsinline=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      }
+    }
+
+    function playSong(songObj) {
+      if (!songObj || !songObj.videoId) return;
+      clearMainStage();
+      appState.currentSong = {
+        videoId: songObj.videoId,
+        title: songObj.title || "Karaoke YouTube",
+        singer: songObj.singer || ""
+      };
+      refreshNowPlaying();
+
+      const tvOpen = tvWin && !tvWin.closed;
+      if (tvOpen) {
+        emitTv({ type: "PLAY", song: appState.currentSong, server: appState.server });
+      }
+      if (!tvOpen || appState.playAlsoOnMain) {
+        mountMainPlayer(appState.currentSong.videoId);
+      }
+      refreshTvUi();
+    }
+
+    function playAlsoOnMain() {
+      appState.playAlsoOnMain = true;
+      refreshTvUi();
+      if (appState.currentSong) playSong(appState.currentSong);
+    }
+
+    function playNextSong() {
+      if (appState.nextList
