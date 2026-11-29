@@ -5,13 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>KARAOKE DUY HINH THANH ANH - List Nhạc YouTube</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <script>
@@ -41,28 +38,13 @@
     </script>
 
     <style>
-        ::-webkit-scrollbar {
-            width: 5px;
-            height: 5px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #11111a;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #2e2e46;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #8b5cf6;
-        }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #11111a; }
+        ::-webkit-scrollbar-thumb { background: #2e2e46; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #8b5cf6; }
 
-        .neon-glow-purple {
-            box-shadow: 0 0 14px rgba(139, 92, 246, 0.22);
-        }
-
-        button, input, select, textarea {
-            touch-action: manipulation;
-        }
+        .neon-glow-purple { box-shadow: 0 0 14px rgba(139, 92, 246, 0.22); }
+        button, input, select, textarea { touch-action: manipulation; }
 
         .video-wrapper {
             position: relative;
@@ -82,31 +64,14 @@
             border: 0;
         }
 
-        /* Chế độ Duy Hinh Ca Nhạc: mở rộng khung hát */
-        body.stage-mode .main-container {
-            max-width: 100%;
-            padding: 0.5rem 0.75rem;
-        }
-        body.stage-mode .player-column {
-            grid-column: span 12 / span 12;
-        }
-        body.stage-mode .playlist-column {
-            grid-column: span 12 / span 12;
-        }
-        body.stage-mode .video-wrapper {
-            padding-bottom: 42%;
-        }
+        body.stage-mode .main-container { max-width: 100%; padding: 0.5rem 0.75rem; }
+        body.stage-mode .player-column { grid-column: span 12 / span 12; }
+        body.stage-mode .playlist-column { grid-column: span 12 / span 12; }
+        body.stage-mode .video-wrapper { padding-bottom: 42%; }
 
-        /* Chế độ Bảng Chọn Bài lớn cho iPad */
-        body.playlist-focus-mode .player-column {
-            display: none;
-        }
-        body.playlist-focus-mode .playlist-column {
-            grid-column: span 12 / span 12;
-        }
-        body.playlist-focus-mode #playlist-items-container {
-            max-height: 72vh;
-        }
+        body.playlist-focus-mode .player-column { display: none; }
+        body.playlist-focus-mode .playlist-column { grid-column: span 12 / span 12; }
+        body.playlist-focus-mode #playlist-items-container { max-height: 72vh; }
 
         .yt-fallback-card {
             position: absolute;
@@ -132,27 +97,19 @@
             0%, 100% { height: 25%; }
             50% { height: 100%; }
         }
-        .eq-bar {
-            animation: eqBar 0.8s ease-in-out infinite;
-        }
+        .eq-bar { animation: eqBar 0.8s ease-in-out infinite; }
         .eq-bar:nth-child(2) { animation-delay: 0.2s; }
         .eq-bar:nth-child(3) { animation-delay: 0.4s; }
         .eq-bar:nth-child(4) { animation-delay: 0.1s; }
-        .eq-paused .eq-bar {
-            animation: none;
-            height: 25%;
-        }
+        .eq-paused .eq-bar { animation: none; height: 25%; }
     </style>
 </head>
 <body class="bg-stage-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-neon-pink selection:text-white">
 
-    <!-- Thông báo Toast -->
     <div id="toast-container" class="fixed top-3 right-3 z-50 flex flex-col gap-1.5 pointer-events-none max-w-xs w-full px-2 sm:px-0"></div>
 
-    <!-- Thanh Điều Hướng Trên Cùng -->
     <header class="bg-stage-900/95 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-            <!-- Logo & Thương hiệu -->
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-pink via-neon-purple to-neon-cyan flex items-center justify-center shadow neon-glow-purple shrink-0">
                     <i class="fa-solid fa-microphone-lines text-white text-sm"></i>
@@ -172,7 +129,6 @@
                 </div>
             </div>
 
-            <!-- Các nút điều khiển nhanh -->
             <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="button" onclick="toggleStageMode()" id="btn-stage-mode" class="px-2.5 py-1.5 rounded-lg bg-stage-800 hover:bg-stage-700 border border-slate-700/70 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95" title="Mở rộng khung hình hát">
                     <i class="fa-solid fa-expand text-neon-cyan text-[11px]"></i>
@@ -197,14 +153,11 @@
         </div>
     </header>
 
-    <!-- Nội Dung Chính -->
     <main class="main-container max-w-7xl w-full mx-auto px-3 sm:px-4 py-2.5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
 
-        <!-- CỘT TRÁI: Trình Phát Video & Danh Sách Bài Hát Kế Tiếp -->
+        <!-- CỘT TRÁI -->
         <section class="player-column lg:col-span-7 flex flex-col gap-2.5">
             <div class="bg-stage-900 border border-slate-800 rounded-2xl p-2.5 sm:p-3 shadow-xl">
-
-                <!-- Thanh trạng thái nguồn & Server YouTube -->
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div class="inline-flex items-center gap-2">
                         <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gradient-to-r from-neon-purple to-neon-pink text-white shadow flex items-center gap-1.5">
@@ -228,12 +181,10 @@
                     </div>
                 </div>
 
-                <!-- Khung Màn Hình Video YouTube -->
                 <div id="youtube-container" class="video-wrapper shadow-inner">
                     <iframe id="yt-direct-iframe" src="about:blank" class="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
                     <div id="yt-api-player" class="hidden"></div>
 
-                    <!-- Màn hình chờ khi bấm STOP -->
                     <div id="yt-stopped-overlay" class="yt-fallback-card hidden">
                         <div class="w-full max-w-xs bg-stage-900/95 border border-slate-700/80 rounded-xl p-4 shadow-2xl">
                             <div class="w-11 h-11 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center mx-auto mb-2">
@@ -250,7 +201,6 @@
                         </div>
                     </div>
 
-                    <!-- Màn hình dự phòng trực quan khi gặp Error 153 / bị chặn nhúng -->
                     <div id="yt-fallback-overlay" class="yt-fallback-card hidden">
                         <div class="w-full max-w-sm bg-stage-900/95 border border-slate-700/80 rounded-xl p-3 shadow-2xl">
                             <div class="relative w-full aspect-video rounded-lg overflow-hidden mb-2 bg-stage-950 border border-slate-800">
@@ -290,7 +240,6 @@
                     </div>
                 </div>
 
-                <!-- Thông tin bài đang hát & Điều khiển phát (Prev, Stop, Replay, Fullscreen, Next) -->
                 <div class="mt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div class="flex items-start gap-2 min-w-0 flex-1">
                         <div id="eq-indicator" class="flex items-end gap-0.5 h-4 w-4 shrink-0 pb-0.5 mt-1">
@@ -333,7 +282,7 @@
                 </div>
             </div>
 
-            <!-- DANH SÁCH BÀI HÁT KẾ TIẾP (TỰ ĐỘNG CHẠY SAU KHI HẾT BÀI) -->
+            <!-- DANH SÁCH BÀI HÁT KẾ TIẾP -->
             <div class="bg-stage-900 border border-slate-800 rounded-2xl p-2.5 sm:p-3 shadow-xl">
                 <div class="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-800">
                     <div class="flex items-center gap-2">
@@ -348,13 +297,11 @@
                     </button>
                 </div>
 
-                <div id="up-next-container" class="space-y-1.5 max-h-[240px] overflow-y-auto pr-0.5">
-                    <!-- Render danh sách chờ bằng JS -->
-                </div>
+                <div id="up-next-container" class="space-y-1.5 max-h-[240px] overflow-y-auto pr-0.5"></div>
             </div>
         </section>
 
-        <!-- CỘT PHẢI: Playlist & Favorite List Từng Người Hát -->
+        <!-- CỘT PHẢI -->
         <section class="playlist-column lg:col-span-5 flex flex-col gap-2.5">
 
             <!-- Form Thêm Link YouTube -->
@@ -364,7 +311,7 @@
                         <i class="fa-solid fa-circle-plus text-neon-pink"></i>
                         <span>Thêm Bài Hát Mới</span>
                     </h3>
-                    <button type="button" onclick="pasteFromClipboard()" class="text-[11px] px-2 py-0.5 rounded-lg bg-stage-800 hover:bg-stage-700 text-neon-cyan border border-slate-700 transition flex items-center gap-1">
+                    <button type="button" id="btn-paste-link" class="text-[11px] px-2 py-0.5 rounded-lg bg-stage-800 hover:bg-stage-700 text-neon-cyan border border-slate-700 transition flex items-center gap-1 cursor-pointer">
                         <i class="fa-regular fa-paste"></i> Dán Link
                     </button>
                 </div>
@@ -379,9 +326,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                         <input type="text" id="input-song-title" placeholder="Tên bài hát (tự lấy nếu trống)"
                                class="w-full bg-stage-950 border border-slate-700 focus:border-neon-purple rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none transition">
-                        <select id="input-song-singer-select" class="w-full bg-stage-950 border border-slate-700 focus:border-neon-purple rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none transition">
-                            <!-- Điền động bằng JS -->
-                        </select>
+                        <select id="input-song-singer-select" class="w-full bg-stage-950 border border-slate-700 focus:border-neon-purple rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none transition"></select>
                     </div>
 
                     <div class="grid grid-cols-3 gap-1.5">
@@ -401,10 +346,8 @@
                 </form>
             </div>
 
-            <!-- Khu Vực Playlist & Favorite List Theo Người Hát -->
+            <!-- Khu Vực Playlist & Favorite List -->
             <div class="bg-stage-900 border border-slate-800 rounded-2xl p-2.5 sm:p-3 shadow-xl flex-1 flex flex-col min-h-[380px]">
-
-                <!-- Thanh Tab Người Hát -->
                 <div class="mb-2 pb-2 border-b border-slate-800">
                     <div class="flex items-center justify-between mb-1.5">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
@@ -414,21 +357,13 @@
                             <i class="fa-solid fa-user-plus"></i> + Thêm Người Hát
                         </button>
                     </div>
-
-                    <div id="singer-tabs-container" class="flex items-center gap-1.5 overflow-x-auto pb-1">
-                        <!-- Điền động bằng JS -->
-                    </div>
+                    <div id="singer-tabs-container" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
                 </div>
 
-                <!-- Tiêu đề Danh sách & Công cụ -->
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div class="flex items-center gap-1.5">
-                        <h3 id="playlist-section-title" class="font-bold text-xs sm:text-sm text-white">
-                            Tất Cả Bài Hát
-                        </h3>
-                        <span id="playlist-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-neon-purple/20 text-neon-purple border border-neon-purple/30">
-                            0 bài
-                        </span>
+                        <h3 id="playlist-section-title" class="font-bold text-xs sm:text-sm text-white">Tất Cả Bài Hát</h3>
+                        <span id="playlist-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-neon-purple/20 text-neon-purple border border-neon-purple/30">0 bài</span>
                     </div>
 
                     <div class="flex items-center gap-1">
@@ -441,23 +376,18 @@
                     </div>
                 </div>
 
-                <!-- Ô tìm kiếm trong danh sách -->
                 <div class="relative mb-2">
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-500 text-xs"></i>
                     <input type="text" id="search-playlist-input" oninput="renderPlaylist()" placeholder="Tìm tên bài hát trong danh sách..."
                            class="w-full bg-stage-950 border border-slate-800 focus:border-slate-600 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none">
                 </div>
 
-                <!-- Danh sách bài hát -->
-                <div id="playlist-items-container" class="flex-1 overflow-y-auto space-y-1.5 pr-0.5 max-h-[450px]">
-                    <!-- Render bằng JS -->
-                </div>
+                <div id="playlist-items-container" class="flex-1 overflow-y-auto space-y-1.5 pr-0.5 max-h-[450px]"></div>
             </div>
-
         </section>
     </main>
 
-    <!-- MODAL ĐỒNG BỘ CLOUD (FIRESTORE) & XUẤT / NHẬP FILE JSON -->
+    <!-- MODAL ĐỒNG BỘ CLOUD & JSON -->
     <div id="modal-sync" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
         <div class="bg-stage-900 border border-slate-700 rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -482,7 +412,6 @@
                 </button>
             </div>
 
-            <!-- TAB 1: CLOUD FIRESTORE -->
             <div id="sync-panel-cloud" class="mt-4 space-y-4 text-sm text-slate-300">
                 <div class="p-3.5 rounded-xl bg-stage-950 border border-slate-800 space-y-3">
                     <div class="flex items-center justify-between">
@@ -496,7 +425,6 @@
                     <p class="text-xs text-slate-400">
                         Nhập cùng một <b>Mã Phòng Gia Đình</b> (mặc định <code class="text-neon-cyan">DHTA-4105</code>) trên PC & iPad để đồng bộ danh sách bài hát, người hát và list bài hát kế tiếp.
                     </p>
-
                     <div class="flex flex-col sm:flex-row gap-2">
                         <input type="text" id="input-room-code" value="DHTA-4105" placeholder="Nhập mã phòng (vd: DHTA-4105)"
                                class="flex-1 bg-stage-900 border border-slate-700 focus:border-neon-cyan rounded-xl px-3.5 py-2 text-sm font-mono font-bold uppercase text-neon-cyan focus:outline-none">
@@ -507,7 +435,6 @@
                             Kết Nối Phòng
                         </button>
                     </div>
-
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
                         <button type="button" onclick="copyRoomCode()" class="text-xs text-neon-cyan hover:underline flex items-center gap-1.5">
                             <i class="fa-regular fa-copy"></i> Sao chép Mã Phòng
@@ -540,7 +467,6 @@
                 </div>
             </div>
 
-            <!-- TAB 2: XUẤT / NHẬP FILE .JSON -->
             <div id="sync-panel-file" class="hidden mt-4 space-y-4 text-sm text-slate-300">
                 <div class="p-4 rounded-xl bg-stage-950 border border-slate-800 space-y-3">
                     <h4 class="font-bold text-white flex items-center gap-2">
@@ -564,7 +490,6 @@
                 </div>
             </div>
 
-            <!-- TAB 3: MÃ JSON & LINK URL -->
             <div id="sync-panel-text" class="hidden mt-4 space-y-3 text-sm text-slate-300">
                 <textarea id="json-sync-textarea" rows="7" placeholder="Dán đoạn mã JSON vào đây để khôi phục..." class="w-full bg-stage-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-neon-purple"></textarea>
                 <div class="flex flex-wrap justify-end gap-2">
@@ -577,7 +502,7 @@
         </div>
     </div>
 
-    <!-- MODAL THÊM NGƯỜI HÁT MỚI -->
+    <!-- MODAL THÊM NGƯỜI HÁT -->
     <div id="modal-add-singer" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
         <div class="bg-stage-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
             <div class="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -602,7 +527,7 @@
         </div>
     </div>
 
-    <!-- MODAL XÁC NHẬN XÓA TOÀN BỘ -->
+    <!-- MODAL XÁC NHẬN XÓA -->
     <div id="modal-confirm-clear" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
         <div class="bg-stage-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center">
             <div class="w-12 h-12 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-3">
@@ -611,44 +536,24 @@
             <h3 class="font-bold text-base text-white mb-1">Xóa toàn bộ danh sách?</h3>
             <p class="text-xs text-slate-400 mb-4">Tất cả bài hát trong danh sách hiện tại sẽ bị xóa.</p>
             <div class="flex gap-2 justify-center">
-                <button type="button" onclick="closeModal('modal-confirm-clear')" class="flex-1 py-2 rounded-xl bg-stage-800 hover:bg-stage-700 text-xs font-semibold text-slate-200">
-                    Hủy Bỏ
-                </button>
-                <button type="button" onclick="confirmClearPlaylist()" class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white">
-                    Xóa Tất Cả
-                </button>
+                <button type="button" onclick="closeModal('modal-confirm-clear')" class="flex-1 py-2 rounded-xl bg-stage-800 hover:bg-stage-700 text-xs font-semibold text-slate-200">Hủy Bỏ</button>
+                <button type="button" onclick="confirmClearPlaylist()" class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white">Xóa Tất Cả</button>
             </div>
         </div>
     </div>
 
-    <!-- KHỞI TẠO HẰNG SỐ & STATE -->
     <script>
         const DEFAULT_SINGERS = ['Duy Hinh', 'Thanh Anh'];
 
         const DEFAULT_KARAOKE_LIST = [
-            {
-                id: 'song-sample-1',
-                videoId: 'Llw9Q6akRo4',
-                title: 'Karaoke Nhạc Trữ Tình Bolero Hay Nhất',
-                favorites: ['Duy Hinh']
-            },
-            {
-                id: 'song-sample-2',
-                videoId: 'RgKAFK5djSk',
-                title: 'Karaoke Nhạc Trẻ Acoustic Sôi Động',
-                favorites: ['Thanh Anh']
-            },
-            {
-                id: 'song-sample-3',
-                videoId: 'JGwWNGJdvx8',
-                title: 'Karaoke Song Ca Gia Đình Ấm Áp',
-                favorites: ['Duy Hinh', 'Thanh Anh']
-            }
+            { id: 'song-sample-1', videoId: 'Llw9Q6akRo4', title: 'Karaoke Nhạc Trữ Tình Bolero Hay Nhất', favorites: ['Duy Hinh'] },
+            { id: 'song-sample-2', videoId: 'RgKAFK5djSk', title: 'Karaoke Nhạc Trẻ Acoustic Sôi Động', favorites: ['Thanh Anh'] },
+            { id: 'song-sample-3', videoId: 'JGwWNGJdvx8', title: 'Karaoke Song Ca Gia Đình Ấm Áp', favorites: ['Duy Hinh', 'Thanh Anh'] }
         ];
 
         const state = {
             playlist: DEFAULT_KARAOKE_LIST.map(s => ({ ...s, favorites: [...s.favorites] })),
-            upNextQueue: [], // Danh sách bài hát kế tiếp (tự động phát khi hết bài)
+            upNextQueue: [],
             singers: [...DEFAULT_SINGERS],
             activeSinger: 'all',
             currentSingerForView: 'Duy Hinh',
@@ -657,7 +562,7 @@
                 'Thanh Anh': ['song-sample-2', 'song-sample-3']
             },
             currentSongId: 'song-sample-1',
-            ytServer: '3', // Mặc định dùng Server 3 (YT.Player API) để tự động nhận biết khi hết bài
+            ytServer: '3',
             roomCode: 'DHTA-4105',
             remoteControl: false,
             lastRemoteTs: 0,
@@ -678,7 +583,6 @@
         window.safeSetItem = safeSetItem;
     </script>
 
-    <!-- FIREBASE FIRESTORE CLOUD SYNC -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -755,24 +659,15 @@
                 unsubscribeRoom = onSnapshot(roomRef, (snap) => {
                     setCloudBadge('online', `Cloud: ${cleanCode}`);
                     if (!snap.exists()) return;
-
                     const data = snap.data();
                     if (!data) return;
 
                     isApplyingRemote = true;
                     try {
-                        if (Array.isArray(data.playlist)) {
-                            window.state.playlist = window.normalizePlaylist(data.playlist);
-                        }
-                        if (Array.isArray(data.upNextQueue)) {
-                            window.state.upNextQueue = data.upNextQueue;
-                        }
-                        if (Array.isArray(data.singers) && data.singers.length > 0) {
-                            window.state.singers = data.singers;
-                        }
-                        if (data.favorites && typeof data.favorites === 'object') {
-                            window.state.favorites = data.favorites;
-                        }
+                        if (Array.isArray(data.playlist)) window.state.playlist = window.normalizePlaylist(data.playlist);
+                        if (Array.isArray(data.upNextQueue)) window.state.upNextQueue = data.upNextQueue;
+                        if (Array.isArray(data.singers) && data.singers.length > 0) window.state.singers = data.singers;
+                        if (data.favorites && typeof data.favorites === 'object') window.state.favorites = data.favorites;
 
                         window.saveLocalState();
                         window.renderSingerTabs();
@@ -783,9 +678,7 @@
                         if (window.state.remoteControl && data.remotePlay && data.remotePlay.timestamp) {
                             if (data.remotePlay.timestamp > (window.state.lastRemoteTs || 0)) {
                                 window.state.lastRemoteTs = data.remotePlay.timestamp;
-                                if (data.remotePlay.songId) {
-                                    window.selectAndPlaySong(data.remotePlay.songId, false);
-                                }
+                                if (data.remotePlay.songId) window.selectAndPlaySong(data.remotePlay.songId, false);
                             }
                         }
                     } finally {
@@ -815,10 +708,7 @@
                 if (triggerRemotePlay) {
                     const ts = Date.now();
                     window.state.lastRemoteTs = ts;
-                    payload.remotePlay = {
-                        songId: window.state.currentSongId,
-                        timestamp: ts
-                    };
+                    payload.remotePlay = { songId: window.state.currentSongId, timestamp: ts };
                 }
                 await setDoc(roomRef, payload, { merge: true });
                 setCloudBadge('online', `Cloud: ${cleanCode}`);
@@ -843,25 +733,16 @@
                 const data = snap.data();
                 isApplyingRemote = true;
                 try {
-                    if (Array.isArray(data.playlist)) {
-                        window.state.playlist = window.normalizePlaylist(data.playlist);
-                    }
-                    if (Array.isArray(data.upNextQueue)) {
-                        window.state.upNextQueue = data.upNextQueue;
-                    }
-                    if (Array.isArray(data.singers) && data.singers.length > 0) {
-                        window.state.singers = data.singers;
-                    }
-                    if (data.favorites && typeof data.favorites === 'object') {
-                        window.state.favorites = data.favorites;
-                    }
+                    if (Array.isArray(data.playlist)) window.state.playlist = window.normalizePlaylist(data.playlist);
+                    if (Array.isArray(data.upNextQueue)) window.state.upNextQueue = data.upNextQueue;
+                    if (Array.isArray(data.singers) && data.singers.length > 0) window.state.singers = data.singers;
+                    if (data.favorites && typeof data.favorites === 'object') window.state.favorites = data.favorites;
+
                     window.saveLocalState();
                     window.renderSingerTabs();
                     window.renderUpNextQueue();
                     window.renderPlaylist();
-                    if (window.state.playlist.length > 0) {
-                        window.selectAndPlaySong(window.state.playlist[0].id, false);
-                    }
+                    if (window.state.playlist.length > 0) window.selectAndPlaySong(window.state.playlist[0].id, false);
                 } finally {
                     isApplyingRemote = false;
                 }
@@ -873,18 +754,10 @@
             }
         }
 
-        window.cloudSync = {
-            subscribeRoom,
-            pushToCloud,
-            pullFromCloud
-        };
-
-        window.addEventListener('DOMContentLoaded', () => {
-            initFirestore();
-        });
+        window.cloudSync = { subscribeRoom, pushToCloud, pullFromCloud };
+        window.addEventListener('DOMContentLoaded', () => initFirestore());
     </script>
 
-    <!-- LOGIC CHÍNH -->
     <script>
         let ytApiPlayer = null;
         let isYtApiReady = false;
@@ -894,15 +767,11 @@
 
         if (tvChannel) {
             tvChannel.onmessage = (e) => {
-                if (e.data && e.data.action === 'tv_ended') {
-                    handleAutoAdvanceNext();
-                }
+                if (e.data && e.data.action === 'tv_ended') handleAutoAdvanceNext();
             };
         }
         window.addEventListener('message', (e) => {
-            if (e.data && e.data.action === 'tv_ended') {
-                handleAutoAdvanceNext();
-            }
+            if (e.data && e.data.action === 'tv_ended') handleAutoAdvanceNext();
         });
 
         function handleAutoAdvanceNext() {
@@ -927,20 +796,11 @@
                 const favs = Array.isArray(item.favorites) ? [...item.favorites] : [];
 
                 favs.forEach(singer => {
-                    if (!Array.isArray(state.favorites[singer])) {
-                        state.favorites[singer] = [];
-                    }
-                    if (!state.favorites[singer].includes(id)) {
-                        state.favorites[singer].push(id);
-                    }
+                    if (!Array.isArray(state.favorites[singer])) state.favorites[singer] = [];
+                    if (!state.favorites[singer].includes(id)) state.favorites[singer].push(id);
                 });
 
-                return {
-                    id,
-                    videoId,
-                    title,
-                    favorites: favs
-                };
+                return { id, videoId, title, favorites: favs };
             });
         }
         window.normalizePlaylist = normalizePlaylist;
@@ -978,12 +838,8 @@
                     const decodedJson = decodeURIComponent(escape(atob(encodedParam)));
                     const sharedObj = JSON.parse(decodedJson);
                     if (sharedObj && Array.isArray(sharedObj.playlist)) {
-                        if (Array.isArray(sharedObj.singers) && sharedObj.singers.length > 0) {
-                            state.singers = sharedObj.singers;
-                        }
-                        if (sharedObj.favorites && typeof sharedObj.favorites === 'object') {
-                            state.favorites = sharedObj.favorites;
-                        }
+                        if (Array.isArray(sharedObj.singers) && sharedObj.singers.length > 0) state.singers = sharedObj.singers;
+                        if (sharedObj.favorites && typeof sharedObj.favorites === 'object') state.favorites = sharedObj.favorites;
                         state.playlist = normalizePlaylist(sharedObj.playlist);
                         state.upNextQueue = Array.isArray(sharedObj.upNextQueue) ? sharedObj.upNextQueue : [];
                         state.currentSongId = state.playlist[0] ? state.playlist[0].id : null;
@@ -998,17 +854,11 @@
                 if (raw) {
                     const saved = JSON.parse(raw);
                     if (saved && typeof saved === 'object') {
-                        if (Array.isArray(saved.singers) && saved.singers.length > 0) {
-                            state.singers = saved.singers;
-                        }
-                        if (saved.favorites && typeof saved.favorites === 'object') {
-                            state.favorites = saved.favorites;
-                        }
-                        if (Array.isArray(saved.playlist)) {
-                            state.playlist = normalizePlaylist(saved.playlist);
-                        } else {
-                            state.playlist = normalizePlaylist(DEFAULT_KARAOKE_LIST);
-                        }
+                        if (Array.isArray(saved.singers) && saved.singers.length > 0) state.singers = saved.singers;
+                        if (saved.favorites && typeof saved.favorites === 'object') state.favorites = saved.favorites;
+                        state.playlist = Array.isArray(saved.playlist)
+                            ? normalizePlaylist(saved.playlist)
+                            : normalizePlaylist(DEFAULT_KARAOKE_LIST);
                         state.upNextQueue = Array.isArray(saved.upNextQueue) ? saved.upNextQueue : [];
                         state.activeSinger = saved.activeSinger || 'all';
                         state.currentSingerForView = saved.currentSingerForView || state.singers[0] || 'Duy Hinh';
@@ -1028,8 +878,50 @@
             state.currentSongId = state.playlist[0] ? state.playlist[0].id : null;
         }
 
-        // Gắn sự kiện form & nút bấm bằng addEventListener an toàn tuyệt đối
+        // Nút Dán Link hoạt động tin cậy trên mọi trình duyệt
+        async function pasteFromClipboard() {
+            const urlInput = document.getElementById('input-yt-url');
+            if (!urlInput) return;
+
+            urlInput.focus();
+
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+                    const text = await navigator.clipboard.readText();
+                    if (text && text.trim()) {
+                        urlInput.value = text.trim();
+                        urlInput.dispatchEvent(new Event('input', { bubbles: true }));
+                        showToast('Đã dán link từ bộ nhớ tạm!', 'success');
+                        return;
+                    }
+                }
+            } catch (err) {
+                // Nếu trình duyệt chặn readText(), thử execCommand('paste') khi input đã focus
+            }
+
+            try {
+                const pasted = document.execCommand('paste');
+                if (pasted && urlInput.value.trim()) {
+                    showToast('Đã dán link vào ô nhập!', 'success');
+                    return;
+                }
+            } catch (err) {}
+
+            urlInput.select();
+            showToast('Nhấn Ctrl+V (hoặc giữ & chọn Dán) trong ô link nhé!', 'info');
+        }
+        window.pasteFromClipboard = pasteFromClipboard;
+
         function bindStaticEvents() {
+            const btnPaste = document.getElementById('btn-paste-link');
+            if (btnPaste) {
+                btnPaste.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    pasteFromClipboard();
+                });
+            }
+
             const addSongForm = document.getElementById('add-song-form');
             if (addSongForm) {
                 addSongForm.addEventListener('submit', (e) => {
@@ -1039,24 +931,16 @@
             }
 
             const btnAddQueue = document.getElementById('btn-add-to-queue');
-            if (btnAddQueue) {
-                btnAddQueue.addEventListener('click', () => handleAddSong('queue'));
-            }
+            if (btnAddQueue) btnAddQueue.addEventListener('click', () => handleAddSong('queue'));
 
             const btnPlayNow = document.getElementById('btn-play-now-add');
-            if (btnPlayNow) {
-                btnPlayNow.addEventListener('click', () => handleAddSong('now'));
-            }
+            if (btnPlayNow) btnPlayNow.addEventListener('click', () => handleAddSong('now'));
 
             const btnOpenAddSinger = document.getElementById('btn-open-add-singer');
-            if (btnOpenAddSinger) {
-                btnOpenAddSinger.addEventListener('click', () => openModal('modal-add-singer'));
-            }
+            if (btnOpenAddSinger) btnOpenAddSinger.addEventListener('click', () => openModal('modal-add-singer'));
 
             const formAddSinger = document.getElementById('form-add-singer');
-            if (formAddSinger) {
-                formAddSinger.addEventListener('submit', handleAddNewSinger);
-            }
+            if (formAddSinger) formAddSinger.addEventListener('submit', handleAddNewSinger);
         }
 
         window.addEventListener('DOMContentLoaded', () => {
@@ -1078,11 +962,6 @@
             }
         });
 
-        /**
-         * ============================================================================
-         * DỪNG CHẶT CHẼ (STOP) & GIẢI PHÓNG TRÌNH PHÁT
-         * ============================================================================
-         */
         let fallbackCheckTimer = null;
 
         function teardownYouTubePlayers() {
@@ -1145,9 +1024,7 @@
         window.stopAllPlayback = stopAllPlayback;
 
         function syncTvStop() {
-            if (tvChannel) {
-                tvChannel.postMessage({ action: 'stop' });
-            }
+            if (tvChannel) tvChannel.postMessage({ action: 'stop' });
             if (tvWindowRef && !tvWindowRef.closed) {
                 try {
                     const frame = tvWindowRef.document.getElementById('tv-frame');
@@ -1158,11 +1035,6 @@
             }
         }
 
-        /**
-         * ============================================================================
-         * YOUTUBE IFRAME API & TRÌNH PHÁT (TỰ ĐỘNG QUA BÀI KHI HẾT)
-         * ============================================================================
-         */
         function isHttpOrHttpsOrigin() {
             return window.location.protocol === 'http:' || window.location.protocol === 'https:';
         }
@@ -1233,12 +1105,7 @@
             apiDiv.innerHTML = '<div id="yt-api-inner" style="width:100%;height:100%"></div>';
 
             try {
-                const playerVars = {
-                    autoplay: 1,
-                    controls: 1,
-                    rel: 0,
-                    playsinline: 1
-                };
+                const playerVars = { autoplay: 1, controls: 1, rel: 0, playsinline: 1 };
                 if (isHttpOrHttpsOrigin() && window.location.origin && window.location.origin !== 'null') {
                     playerVars.origin = window.location.origin;
                 }
@@ -1248,17 +1115,10 @@
                     host: 'https://www.youtube-nocookie.com',
                     playerVars: playerVars,
                     events: {
-                        onReady: () => {
-                            hideYtFallback();
-                        },
+                        onReady: () => hideYtFallback(),
                         onStateChange: (e) => {
-                            if (e.data === 1 || e.data === 3) {
-                                hideYtFallback();
-                            }
-                            // YT.PlayerState.ENDED === 0 -> Tự động chạy bài kế tiếp
-                            if (e.data === 0 && !state.isStopped) {
-                                handleAutoAdvanceNext();
-                            }
+                            if (e.data === 1 || e.data === 3) hideYtFallback();
+                            if (e.data === 0 && !state.isStopped) handleAutoAdvanceNext();
                         },
                         onError: (e) => {
                             const code = e && typeof e.data === 'number' ? e.data : 153;
@@ -1282,11 +1142,9 @@
             ['1', '2', '3'].forEach(num => {
                 const btn = document.getElementById(`btn-srv-${num}`);
                 if (!btn) return;
-                if (num === String(srv)) {
-                    btn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-neon-cyan/20 text-neon-cyan border border-neon-cyan/40 transition';
-                } else {
-                    btn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-stage-800 text-slate-400 hover:text-white border border-slate-700 transition';
-                }
+                btn.className = (num === String(srv))
+                    ? 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-neon-cyan/20 text-neon-cyan border border-neon-cyan/40 transition'
+                    : 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-stage-800 text-slate-400 hover:text-white border border-slate-700 transition';
             });
         }
 
@@ -1294,16 +1152,12 @@
             state.ytServer = String(srv);
             applyServerButtonStyle(state.ytServer);
             saveLocalState();
-
             const song = getCurrentSong();
-            if (song && !state.isStopped) {
-                loadYouTubeVideo(song.videoId);
-            }
+            if (song && !state.isStopped) loadYouTubeVideo(song.videoId);
         }
 
         function loadYouTubeVideo(videoId) {
             if (!videoId) return;
-
             hideYtFallback();
             teardownYouTubePlayers();
             updatePlaybackStatusBadge(false);
@@ -1312,9 +1166,7 @@
             const apiDiv = document.getElementById('yt-api-player');
             const directLink = document.getElementById('btn-open-yt-direct');
 
-            if (directLink) {
-                directLink.href = `https://www.youtube.com/watch?v=${videoId}`;
-            }
+            if (directLink) directLink.href = `https://www.youtube.com/watch?v=${videoId}`;
 
             if (state.ytServer === '3' && isYtApiReady) {
                 if (directIframe) {
@@ -1330,7 +1182,6 @@
                     directIframe.src = buildEmbedUrl(videoId, state.ytServer === '2' ? '2' : '1');
                 }
             }
-
             syncTvWindow(videoId);
         }
 
@@ -1412,11 +1263,7 @@
         function syncTvWindow(videoId) {
             const song = getCurrentSong();
             if (tvChannel) {
-                tvChannel.postMessage({
-                    action: 'play',
-                    videoId: videoId,
-                    title: song ? song.title : ''
-                });
+                tvChannel.postMessage({ action: 'play', videoId: videoId, title: song ? song.title : '' });
             }
         }
 
@@ -1427,11 +1274,6 @@
             else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
         }
 
-        /**
-         * ============================================================================
-         * CHỌN BÀI, DANH SÁCH BÀI HÁT KẾ TIẾP & QUẢN LÝ FAVORITE
-         * ============================================================================
-         */
         function getCurrentSong() {
             if (!Array.isArray(state.playlist) || state.playlist.length === 0) return null;
             return state.playlist.find(s => s.id === state.currentSongId) || state.playlist[0];
@@ -1449,14 +1291,11 @@
             renderPlaylist();
             saveLocalState();
 
-            if (broadcastRemote && state.remoteControl) {
-                persistState(true);
-            }
+            if (broadcastRemote && state.remoteControl) persistState(true);
         }
         window.selectAndPlaySong = selectAndPlaySong;
 
         function playNextSong() {
-            // Ưu tiên lấy bài đầu tiên trong Danh Sách Bài Hát Kế Tiếp (upNextQueue)
             if (Array.isArray(state.upNextQueue) && state.upNextQueue.length > 0) {
                 const nextQueued = state.upNextQueue.shift();
                 persistState(false);
@@ -1541,9 +1380,7 @@
                     clearTimeout(timer);
                     if (res.ok) {
                         const data = await res.json();
-                        if (data && typeof data.title === 'string' && data.title.trim()) {
-                            return data.title.trim();
-                        }
+                        if (data && typeof data.title === 'string' && data.title.trim()) return data.title.trim();
                     }
                 } catch (err) {}
             }
@@ -1580,13 +1417,8 @@
             if (existingIdx >= 0) {
                 targetSong = state.playlist[existingIdx];
                 if (!Array.isArray(targetSong.favorites)) targetSong.favorites = [];
-                if (selectedSinger && !targetSong.favorites.includes(selectedSinger)) {
-                    targetSong.favorites.push(selectedSinger);
-                }
-                if (titleInput && titleInput.value.trim()) {
-                    targetSong.title = title;
-                }
-                // Đưa bài lên đầu để thấy ngay
+                if (selectedSinger && !targetSong.favorites.includes(selectedSinger)) targetSong.favorites.push(selectedSinger);
+                if (titleInput && titleInput.value.trim()) targetSong.title = title;
                 state.playlist.splice(existingIdx, 1);
                 state.playlist.unshift(targetSong);
             } else {
@@ -1601,12 +1433,8 @@
             }
 
             if (selectedSinger) {
-                if (!Array.isArray(state.favorites[selectedSinger])) {
-                    state.favorites[selectedSinger] = [];
-                }
-                if (!state.favorites[selectedSinger].includes(targetSong.id)) {
-                    state.favorites[selectedSinger].push(targetSong.id);
-                }
+                if (!Array.isArray(state.favorites[selectedSinger])) state.favorites[selectedSinger] = [];
+                if (!state.favorites[selectedSinger].includes(targetSong.id)) state.favorites[selectedSinger].push(targetSong.id);
                 state.activeSinger = selectedSinger;
                 state.currentSingerForView = selectedSinger;
             }
@@ -1638,29 +1466,12 @@
         }
         window.handleAddSong = handleAddSong;
 
-        async function pasteFromClipboard() {
-            try {
-                if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
-                    const text = await navigator.clipboard.readText();
-                    if (text && text.trim()) {
-                        document.getElementById('input-yt-url').value = text.trim();
-                        showToast('Đã dán link từ bộ nhớ tạm!', 'success');
-                        return;
-                    }
-                }
-            } catch (err) {}
-            document.getElementById('input-yt-url').focus();
-            showToast('Hãy chạm/nhấp chuột phải vào ô nhập link và chọn Dán (Paste).', 'info');
-        }
-
-        // DANH SÁCH BÀI HÁT KẾ TIẾP (UP NEXT QUEUE)
         function addSongToUpNext(songId, preferredSinger = '', showNotice = true) {
             const song = state.playlist.find(s => s.id === songId);
             if (!song) return;
             if (!Array.isArray(state.upNextQueue)) state.upNextQueue = [];
 
-            const singer = preferredSinger
-                || (state.activeSinger !== 'all' ? state.activeSinger : (song.favorites[0] || ''));
+            const singer = preferredSinger || (state.activeSinger !== 'all' ? state.activeSinger : (song.favorites[0] || ''));
 
             state.upNextQueue.push({
                 qId: `q-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
@@ -1672,9 +1483,7 @@
 
             persistState(false);
             renderUpNextQueue();
-            if (showNotice) {
-                showToast(`Đã thêm "${song.title}" vào Danh Sách Kế Tiếp!`, 'success');
-            }
+            if (showNotice) showToast(`Đã thêm "${song.title}" vào Danh Sách Kế Tiếp!`, 'success');
         }
 
         function clearUpNextQueue() {
@@ -1758,7 +1567,6 @@
         }
         window.renderUpNextQueue = renderUpNextQueue;
 
-        // NGƯỜI HÁT & FAVORITE LIST
         function renderSingerTabs() {
             const tabsEl = document.getElementById('singer-tabs-container');
             const selectEl = document.getElementById('input-song-singer-select');
@@ -1799,9 +1607,7 @@
 
             tabsEl.innerHTML = html;
             tabsEl.querySelectorAll('button[data-singer-tab]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    selectSingerTab(btn.getAttribute('data-singer-tab'));
-                });
+                btn.addEventListener('click', () => selectSingerTab(btn.getAttribute('data-singer-tab')));
             });
 
             const titleEl = document.getElementById('playlist-section-title');
@@ -1813,9 +1619,7 @@
 
         function selectSingerTab(singerKey) {
             state.activeSinger = singerKey;
-            if (singerKey !== 'all') {
-                state.currentSingerForView = singerKey;
-            }
+            if (singerKey !== 'all') state.currentSingerForView = singerKey;
             saveLocalState();
             updatePlayerUI();
             renderSingerTabs();
@@ -1828,12 +1632,8 @@
             const name = input ? input.value.trim() : '';
             if (!name) return;
 
-            if (!state.singers.includes(name)) {
-                state.singers.push(name);
-            }
-            if (!Array.isArray(state.favorites[name])) {
-                state.favorites[name] = [];
-            }
+            if (!state.singers.includes(name)) state.singers.push(name);
+            if (!Array.isArray(state.favorites[name])) state.favorites[name] = [];
             state.currentSingerForView = name;
             input.value = '';
             closeModal('modal-add-singer');
@@ -1856,9 +1656,7 @@
                 showToast(`Đã bỏ khỏi Favorite của ${singerName}`, 'info');
             } else {
                 song.favorites.push(singerName);
-                if (!state.favorites[singerName].includes(songId)) {
-                    state.favorites[singerName].push(songId);
-                }
+                if (!state.favorites[singerName].includes(songId)) state.favorites[singerName].push(songId);
                 showToast(`Đã thêm vào Favorite của ${singerName}`, 'success');
             }
 
@@ -1953,9 +1751,7 @@
             }).join('');
 
             container.querySelectorAll('[data-play-song]').forEach(el => {
-                el.addEventListener('click', () => {
-                    selectAndPlaySong(el.getAttribute('data-play-song'), true);
-                });
+                el.addEventListener('click', () => selectAndPlaySong(el.getAttribute('data-play-song'), true));
             });
 
             container.querySelectorAll('button[data-song-act]').forEach(btn => {
@@ -1994,11 +1790,8 @@
             if (state.currentSongId === songId) {
                 teardownYouTubePlayers();
                 state.currentSongId = state.playlist.length > 0 ? state.playlist[Math.min(idx, state.playlist.length - 1)].id : null;
-                if (state.currentSongId && !state.isStopped) {
-                    selectAndPlaySong(state.currentSongId, false);
-                } else {
-                    syncTvStop();
-                }
+                if (state.currentSongId && !state.isStopped) selectAndPlaySong(state.currentSongId, false);
+                else syncTvStop();
             }
 
             persistState(false);
@@ -2036,11 +1829,6 @@
             showToast('Đã nạp lại danh sách nhạc mẫu!', 'success');
         }
 
-        /**
-         * ============================================================================
-         * CHẾ ĐỘ HIỂN THỊ & MODAL ĐỒNG BỘ
-         * ============================================================================
-         */
         function toggleStageMode() {
             document.body.classList.remove('playlist-focus-mode');
             document.body.classList.toggle('stage-mode');
@@ -2064,7 +1852,6 @@
             if (!modal) return;
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-
             if (id === 'modal-sync') {
                 switchSyncModalTab(tab);
                 exportJsonToBox();
@@ -2177,12 +1964,8 @@
                 showToast('Dữ liệu JSON không chứa danh sách bài hát hợp lệ!', 'error');
                 return;
             }
-            if (parsed && Array.isArray(parsed.singers) && parsed.singers.length > 0) {
-                state.singers = parsed.singers;
-            }
-            if (parsed && parsed.favorites && typeof parsed.favorites === 'object') {
-                state.favorites = parsed.favorites;
-            }
+            if (parsed && Array.isArray(parsed.singers) && parsed.singers.length > 0) state.singers = parsed.singers;
+            if (parsed && parsed.favorites && typeof parsed.favorites === 'object') state.favorites = parsed.favorites;
             state.playlist = normalizePlaylist(list);
             state.upNextQueue = (parsed && Array.isArray(parsed.upNextQueue)) ? parsed.upNextQueue : [];
             state.currentSongId = state.playlist[0] ? state.playlist[0].id : null;
@@ -2302,7 +2085,6 @@
         }
     </script>
 
-    <!-- Tải YouTube IFrame API sau khi đã định nghĩa state và onYouTubeIframeAPIReady -->
     <script src="https://www.youtube.com/iframe_api"></script>
 </body>
 </html>
