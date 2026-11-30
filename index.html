@@ -192,7 +192,7 @@
                             </div>
                             <h3 class="font-bold text-sm text-white mb-1">Đã Dừng Phát Nhạc (STOP)</h3>
                             <p class="text-[11px] text-slate-400 mb-3">
-                                Toàn bộ âm thanh và video đã được ngắt hoàn toàn trên màn hình chính và màn hình TV.
+                                Toàn bộ âm thanh và video đã được ngắt trên màn hình chính và màn hình TV.
                             </p>
                             <button type="button" onclick="replayCurrentSong()" class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-neon-purple to-neon-pink hover:opacity-95 text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5">
                                 <i class="fa-solid fa-play"></i>
@@ -264,9 +264,9 @@
                         <button type="button" onclick="playPreviousSong()" class="p-2 rounded-lg bg-stage-800 hover:bg-stage-700 text-slate-200 text-xs transition active:scale-95" title="Bài trước">
                             <i class="fa-solid fa-backward-step"></i>
                         </button>
-                        <button type="button" onclick="stopAllPlayback()" id="btn-stop-playback" class="px-2.5 py-2 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs shadow transition active:scale-95 flex items-center gap-1" title="Dừng hẳn bài nhạc và tắt tiếng">
+                        <button type="button" onclick="stopAllPlayback()" id="btn-stop-playback" class="px-2.5 py-2 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs shadow transition active:scale-95 flex items-center gap-1" title="Dừng hẳn bài nhạc trên cả màn hình chính và TV">
                             <i class="fa-solid fa-stop"></i>
-                            <span>Stop</span>
+                            <span>Stop (Cả TV)</span>
                         </button>
                         <button type="button" onclick="replayCurrentSong()" class="p-2 rounded-lg bg-stage-800 hover:bg-stage-700 text-slate-200 text-xs transition active:scale-95" title="Hát lại từ đầu">
                             <i class="fa-solid fa-rotate-left"></i>
@@ -765,6 +765,21 @@
         let autoNextGuard = false;
         const tvChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('karaoke_dhta_tv_channel') : null;
 
+        function sendTvCommand(payload) {
+            const cmd = { ...payload, ts: Date.now() };
+            safeSetItem('karaoke_dhta_tv_cmd', JSON.stringify(cmd));
+            if (tvChannel) {
+                try { tvChannel.postMessage(cmd); } catch (e) {}
+            }
+            if (tvWindowRef && !tvWindowRef.closed) {
+                try {
+                    if (typeof tvWindowRef.applyTvCommand === 'function') {
+                        tvWindowRef.applyTvCommand(cmd);
+                    }
+                } catch (e) {}
+            }
+        }
+
         if (tvChannel) {
             tvChannel.onmessage = (e) => {
                 if (e.data && e.data.action === 'tv_ended') handleAutoAdvanceNext();
@@ -878,7 +893,6 @@
             state.currentSongId = state.playlist[0] ? state.playlist[0].id : null;
         }
 
-        // Nút Dán Link hoạt động tin cậy trên mọi trình duyệt
         async function pasteFromClipboard() {
             const urlInput = document.getElementById('input-yt-url');
             if (!urlInput) return;
@@ -895,9 +909,7 @@
                         return;
                     }
                 }
-            } catch (err) {
-                // Nếu trình duyệt chặn readText(), thử execCommand('paste') khi input đã focus
-            }
+            } catch (err) {}
 
             try {
                 const pasted = document.execCommand('paste');
@@ -1018,22 +1030,10 @@
             hideYtFallback();
             teardownYouTubePlayers();
             updatePlaybackStatusBadge(true);
-            syncTvStop();
-            if (!silent) showToast('Đã dừng hẳn bài nhạc và ngắt âm thanh.', 'info');
+            sendTvCommand({ action: 'stop' });
+            if (!silent) showToast('Đã dừng hẳn bài nhạc trên cả màn hình chính và TV.', 'info');
         }
         window.stopAllPlayback = stopAllPlayback;
-
-        function syncTvStop() {
-            if (tvChannel) tvChannel.postMessage({ action: 'stop' });
-            if (tvWindowRef && !tvWindowRef.closed) {
-                try {
-                    const frame = tvWindowRef.document.getElementById('tv-frame');
-                    const titleEl = tvWindowRef.document.getElementById('tv-song-title');
-                    if (frame) frame.src = 'about:blank';
-                    if (titleEl) titleEl.textContent = 'Đã Dừng (STOP)';
-                } catch (e) {}
-            }
-        }
 
         function isHttpOrHttpsOrigin() {
             return window.location.protocol === 'http:' || window.location.protocol === 'https:';
@@ -1189,14 +1189,11 @@
             const song = getCurrentSong();
             const videoId = song ? song.videoId : 'Llw9Q6akRo4';
             const title = song ? song.title : 'KARAOKE DUY HINH THANH ANH';
-            const initialSrc = state.isStopped
-                ? 'about:blank'
-                : `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&enablejsapi=1`;
 
             if (tvWindowRef && !tvWindowRef.closed) {
                 tvWindowRef.focus();
-                if (state.isStopped) syncTvStop();
-                else syncTvWindow(videoId);
+                if (state.isStopped) sendTvCommand({ action: 'stop' });
+                else sendTvCommand({ action: 'play', videoId, title });
                 showToast('Đã đồng bộ sang cửa sổ Màn Hình TV!', 'success');
                 return;
             }
@@ -1206,6 +1203,10 @@
                 showToast('Trình duyệt đã chặn cửa sổ bật lên (Pop-up). Hãy cho phép Pop-up để mở Màn Hình TV.', 'error');
                 return;
             }
+
+            const initialSrc = state.isStopped
+                ? 'about:blank'
+                : `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1&enablejsapi=1`;
 
             const tvDoc = `
                 <!DOCTYPE html>
@@ -1219,7 +1220,7 @@
                         body { background: #000; color: #fff; font-family: system-ui, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
                         .topbar { background: #11111a; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #26263a; font-size: 14px; }
                         .brand { font-weight: 800; color: #c084fc; }
-                        .song { color: #38bdf8; font-weight: 600; max-width: 72%; }
+                        .song { color: #38bdf8; font-weight: 600; max-width: 72%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
                         iframe { flex: 1; width: 100%; height: 100%; border: none; }
                     </style>
                 </head>
@@ -1230,26 +1231,37 @@
                     </div>
                     <iframe id="tv-frame" src="${initialSrc}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
                     <script>
-                        const ch = ('BroadcastChannel' in window) ? new BroadcastChannel('karaoke_dhta_tv_channel') : null;
-                        if (ch) {
-                            ch.onmessage = (e) => {
-                                const frame = document.getElementById('tv-frame');
-                                const titleEl = document.getElementById('tv-song-title');
-                                if (!e.data) return;
-                                if (e.data.action === 'stop') {
-                                    frame.src = 'about:blank';
-                                    titleEl.textContent = 'Đã Dừng (STOP)';
-                                    return;
-                                }
-                                if (e.data.videoId) {
-                                    frame.src = 'about:blank';
-                                    setTimeout(() => {
-                                        frame.src = 'https://www.youtube-nocookie.com/embed/' + e.data.videoId + '?autoplay=1&rel=0';
-                                    }, 30);
-                                    titleEl.textContent = e.data.title || '';
-                                }
-                            };
+                        let lastCmdTs = 0;
+                        function applyTvCommand(cmd) {
+                            if (!cmd || !cmd.ts || cmd.ts <= lastCmdTs) return;
+                            lastCmdTs = cmd.ts;
+                            const frame = document.getElementById('tv-frame');
+                            const titleEl = document.getElementById('tv-song-title');
+                            if (!frame || !titleEl) return;
+
+                            if (cmd.action === 'stop') {
+                                frame.src = 'about:blank';
+                                titleEl.textContent = 'Đã Dừng (STOP)';
+                                return;
+                            }
+                            if (cmd.videoId) {
+                                frame.src = 'about:blank';
+                                setTimeout(() => {
+                                    frame.src = 'https://www.youtube-nocookie.com/embed/' + cmd.videoId + '?autoplay=1&rel=0&playsinline=1&enablejsapi=1';
+                                }, 40);
+                                titleEl.textContent = cmd.title || '';
+                            }
                         }
+                        window.applyTvCommand = applyTvCommand;
+
+                        const ch = ('BroadcastChannel' in window) ? new BroadcastChannel('karaoke_dhta_tv_channel') : null;
+                        if (ch) ch.onmessage = (e) => applyTvCommand(e.data);
+
+                        window.addEventListener('storage', (e) => {
+                            if (e.key === 'karaoke_dhta_tv_cmd' && e.newValue) {
+                                try { applyTvCommand(JSON.parse(e.newValue)); } catch (err) {}
+                            }
+                        });
                     <\/script>
                 </body>
                 </html>
@@ -1257,14 +1269,16 @@
             tvWindowRef.document.open();
             tvWindowRef.document.write(tvDoc);
             tvWindowRef.document.close();
-            showToast('Đã mở cửa sổ Màn Hình TV! Bạn có thể kéo sang màn hình khác.', 'success');
+            showToast('Đã mở cửa sổ Màn Hình TV! Bấm "Stop (Cả TV)" ở màn hình chính để dừng TV.', 'success');
         }
 
         function syncTvWindow(videoId) {
             const song = getCurrentSong();
-            if (tvChannel) {
-                tvChannel.postMessage({ action: 'play', videoId: videoId, title: song ? song.title : '' });
-            }
+            sendTvCommand({
+                action: 'play',
+                videoId: videoId,
+                title: song ? song.title : ''
+            });
         }
 
         function requestFullScreenVideo() {
@@ -1791,7 +1805,7 @@
                 teardownYouTubePlayers();
                 state.currentSongId = state.playlist.length > 0 ? state.playlist[Math.min(idx, state.playlist.length - 1)].id : null;
                 if (state.currentSongId && !state.isStopped) selectAndPlaySong(state.currentSongId, false);
-                else syncTvStop();
+                else sendTvCommand({ action: 'stop' });
             }
 
             persistState(false);
