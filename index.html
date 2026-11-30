@@ -282,7 +282,7 @@
                 </div>
             </div>
 
-            <!-- KHU VỰC TÌM NHẠC YOUTUBE CHO LIST CHỜ (KHÔNG ẢNH HƯỞNG VIDEO ĐANG CHẠY) -->
+            <!-- KHU VỰC TÌM NHẠC CHO LIST CHỜ -->
             <div class="bg-stage-900 border border-slate-800 rounded-2xl p-2.5 sm:p-3 shadow-xl">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div class="flex items-center gap-2">
@@ -297,7 +297,7 @@
                 <div class="flex flex-col sm:flex-row gap-1.5 mb-2">
                     <div class="relative flex-1">
                         <input type="text" id="input-queue-search"
-                               placeholder="Nhập tên bài hát (vd: Bolero, Tháng Mười) hoặc dán link/ID YouTube..."
+                               placeholder="Nhập tên bài hát hoặc dán link/ID YouTube..."
                                class="w-full bg-stage-950 border border-slate-700 focus:border-neon-cyan rounded-xl pl-3 pr-8 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none transition">
                         <i class="fa-brands fa-youtube absolute right-2.5 top-2 text-slate-500 text-xs"></i>
                     </div>
@@ -312,7 +312,7 @@
                     </button>
                 </div>
 
-                <div id="queue-search-results" class="space-y-1.5 max-h-[185px] overflow-y-auto pr-0.5"></div>
+                <div id="queue-search-results" class="space-y-1.5 max-h-[190px] overflow-y-auto pr-0.5"></div>
             </div>
 
             <!-- DANH SÁCH BÀI HÁT KẾ TIẾP -->
@@ -575,6 +575,7 @@
         </div>
     </div>
 
+    <!-- CORE STATE + HÀM TIỆN ÍCH KHỞI TẠO SỚM ĐỂ MODULE FIREBASE DÙNG NGAY -->
     <script>
         const DEFAULT_SINGERS = ['Duy Hinh', 'Thanh Anh'];
 
@@ -614,6 +615,104 @@
         }
         window.safeGetItem = safeGetItem;
         window.safeSetItem = safeSetItem;
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+        window.escapeHtml = escapeHtml;
+
+        function normalizePlaylist(list) {
+            if (!Array.isArray(list)) return [];
+            return list.map((item, idx) => {
+                const id = item.id || `song-${Date.now()}-${idx}`;
+                const videoId = item.videoId || 'Llw9Q6akRo4';
+                const title = item.title || `Bài Karaoke (${videoId})`;
+                const favs = Array.isArray(item.favorites) ? [...item.favorites] : [];
+
+                favs.forEach(singer => {
+                    if (!Array.isArray(state.favorites[singer])) state.favorites[singer] = [];
+                    if (!state.favorites[singer].includes(id)) state.favorites[singer].push(id);
+                });
+
+                return { id, videoId, title, favorites: favs };
+            });
+        }
+        window.normalizePlaylist = normalizePlaylist;
+
+        function saveLocalState() {
+            try {
+                safeSetItem('karaoke_dhta_state_v4', JSON.stringify({
+                    playlist: state.playlist,
+                    upNextQueue: state.upNextQueue,
+                    singers: state.singers,
+                    activeSinger: state.activeSinger,
+                    currentSingerForView: state.currentSingerForView,
+                    favorites: state.favorites,
+                    currentSongId: state.currentSongId,
+                    ytServer: state.ytServer,
+                    roomCode: state.roomCode,
+                    remoteControl: state.remoteControl
+                }));
+            } catch (err) {}
+        }
+        window.saveLocalState = saveLocalState;
+
+        function openModal(id, tab = 'cloud') {
+            const modal = document.getElementById(id);
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (id === 'modal-sync' && typeof window.switchSyncModalTab === 'function') {
+                window.switchSyncModalTab(tab);
+                if (typeof window.exportJsonToBox === 'function') window.exportJsonToBox();
+            }
+        }
+        window.openModal = openModal;
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+        window.closeModal = closeModal;
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-100',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-100',
+                info: 'bg-stage-800/95 border-neon-purple/50 text-slate-100'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-rose-400',
+                info: 'fa-circle-info text-neon-cyan'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2 px-3.5 py-2.5 rounded-xl border shadow-xl backdrop-blur-md text-xs font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type] || icons.info} text-sm shrink-0"></i>
+                <span class="flex-1">${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        window.showToast = showToast;
     </script>
 
     <script type="module">
@@ -653,6 +752,13 @@
                 dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
                 if (modalBadge) modalBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
             }
+        }
+
+        function refreshAllViewsSafely() {
+            if (typeof window.renderSingerTabs === 'function') window.renderSingerTabs();
+            if (typeof window.renderUpNextQueue === 'function') window.renderUpNextQueue();
+            if (typeof window.renderPlaylist === 'function') window.renderPlaylist();
+            if (typeof window.updatePlayerUI === 'function') window.updatePlayerUI();
         }
 
         function initFirestore() {
@@ -697,568 +803,5 @@
 
                     isApplyingRemote = true;
                     try {
-                        if (Array.isArray(data.playlist)) window.state.playlist = window.normalizePlaylist(data.playlist);
-                        if (Array.isArray(data.upNextQueue)) window.state.upNextQueue = data.upNextQueue;
-                        if (Array.isArray(data.singers) && data.singers.length > 0) window.state.singers = data.singers;
-                        if (data.favorites && typeof data.favorites === 'object') window.state.favorites = data.favorites;
-
-                        window.saveLocalState();
-                        window.renderSingerTabs();
-                        window.renderUpNextQueue();
-                        window.renderPlaylist();
-                        window.updatePlayerUI();
-
-                        if (window.state.remoteControl && data.remotePlay && data.remotePlay.timestamp) {
-                            if (data.remotePlay.timestamp > (window.state.lastRemoteTs || 0)) {
-                                window.state.lastRemoteTs = data.remotePlay.timestamp;
-                                if (data.remotePlay.songId) window.selectAndPlaySong(data.remotePlay.songId, false);
-                            }
-                        }
-                    } finally {
-                        isApplyingRemote = false;
-                    }
-                }, () => {
-                    setCloudBadge('offline', `Local (${cleanCode})`);
-                });
-            } catch (err) {
-                setCloudBadge('offline', `Local (${cleanCode})`);
-            }
-        }
-
-        async function pushToCloud(triggerRemotePlay = false) {
-            if (!db || isApplyingRemote) return false;
-            const cleanCode = window.state.roomCode || 'DHTA-4105';
-            try {
-                const roomRef = doc(db, 'karaoke_rooms', cleanCode);
-                const payload = {
-                    roomCode: cleanCode,
-                    playlist: window.state.playlist,
-                    upNextQueue: window.state.upNextQueue,
-                    singers: window.state.singers,
-                    favorites: window.state.favorites,
-                    updatedAt: Date.now()
-                };
-                if (triggerRemotePlay) {
-                    const ts = Date.now();
-                    window.state.lastRemoteTs = ts;
-                    payload.remotePlay = { songId: window.state.currentSongId, timestamp: ts };
-                }
-                await setDoc(roomRef, payload, { merge: true });
-                setCloudBadge('online', `Cloud: ${cleanCode}`);
-                return true;
-            } catch (err) {
-                setCloudBadge('offline', `Local (${cleanCode})`);
-                return false;
-            }
-        }
-
-        async function pullFromCloud() {
-            if (!db) return false;
-            const cleanCode = window.state.roomCode || 'DHTA-4105';
-            try {
-                setCloudBadge('syncing', `Đang tải ${cleanCode}...`);
-                const roomRef = doc(db, 'karaoke_rooms', cleanCode);
-                const snap = await getDoc(roomRef);
-                if (!snap.exists()) {
-                    setCloudBadge('online', `Cloud: ${cleanCode}`);
-                    return false;
-                }
-                const data = snap.data();
-                isApplyingRemote = true;
-                try {
-                    if (Array.isArray(data.playlist)) window.state.playlist = window.normalizePlaylist(data.playlist);
-                    if (Array.isArray(data.upNextQueue)) window.state.upNextQueue = data.upNextQueue;
-                    if (Array.isArray(data.singers) && data.singers.length > 0) window.state.singers = data.singers;
-                    if (data.favorites && typeof data.favorites === 'object') window.state.favorites = data.favorites;
-
-                    window.saveLocalState();
-                    window.renderSingerTabs();
-                    window.renderUpNextQueue();
-                    window.renderPlaylist();
-                    if (window.state.playlist.length > 0) window.selectAndPlaySong(window.state.playlist[0].id, false);
-                } finally {
-                    isApplyingRemote = false;
-                }
-                setCloudBadge('online', `Cloud: ${cleanCode}`);
-                return true;
-            } catch (err) {
-                setCloudBadge('offline', `Local (${cleanCode})`);
-                return false;
-            }
-        }
-
-        window.cloudSync = { subscribeRoom, pushToCloud, pullFromCloud };
-        window.addEventListener('DOMContentLoaded', () => initFirestore());
-    </script>
-
-    <script>
-        let ytApiPlayer = null;
-        let isYtApiReady = false;
-        let tvWindowRef = null;
-        let autoNextGuard = false;
-        const tvChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('karaoke_dhta_tv_channel') : null;
-
-        function sendTvCommand(payload) {
-            const cmd = { ...payload, ts: Date.now() };
-            safeSetItem('karaoke_dhta_tv_cmd', JSON.stringify(cmd));
-            if (tvChannel) {
-                try { tvChannel.postMessage(cmd); } catch (e) {}
-            }
-            if (tvWindowRef && !tvWindowRef.closed) {
-                try {
-                    if (typeof tvWindowRef.applyTvCommand === 'function') {
-                        tvWindowRef.applyTvCommand(cmd);
-                    }
-                } catch (e) {}
-            }
-        }
-
-        if (tvChannel) {
-            tvChannel.onmessage = (e) => {
-                if (e.data && e.data.action === 'tv_ended') handleAutoAdvanceNext();
-            };
-        }
-        window.addEventListener('message', (e) => {
-            if (e.data && e.data.action === 'tv_ended') handleAutoAdvanceNext();
-        });
-
-        function handleAutoAdvanceNext() {
-            if (autoNextGuard || state.isStopped) return;
-            autoNextGuard = true;
-            setTimeout(() => { autoNextGuard = false; }, 1200);
-
-            if (Array.isArray(state.upNextQueue) && state.upNextQueue.length > 0) {
-                playNextSong();
-            } else {
-                stopAllPlayback(true);
-                showToast('Đã hát hết danh sách bài hát kế tiếp!', 'info');
-            }
-        }
-
-        function normalizePlaylist(list) {
-            if (!Array.isArray(list)) return [];
-            return list.map((item, idx) => {
-                const id = item.id || `song-${Date.now()}-${idx}`;
-                const videoId = item.videoId || 'Llw9Q6akRo4';
-                const title = item.title || `Bài Karaoke (${videoId})`;
-                const favs = Array.isArray(item.favorites) ? [...item.favorites] : [];
-
-                favs.forEach(singer => {
-                    if (!Array.isArray(state.favorites[singer])) state.favorites[singer] = [];
-                    if (!state.favorites[singer].includes(id)) state.favorites[singer].push(id);
-                });
-
-                return { id, videoId, title, favorites: favs };
-            });
-        }
-        window.normalizePlaylist = normalizePlaylist;
-
-        function saveLocalState() {
-            try {
-                safeSetItem('karaoke_dhta_state_v4', JSON.stringify({
-                    playlist: state.playlist,
-                    upNextQueue: state.upNextQueue,
-                    singers: state.singers,
-                    activeSinger: state.activeSinger,
-                    currentSingerForView: state.currentSingerForView,
-                    favorites: state.favorites,
-                    currentSongId: state.currentSongId,
-                    ytServer: state.ytServer,
-                    roomCode: state.roomCode,
-                    remoteControl: state.remoteControl
-                }));
-            } catch (err) {}
-        }
-        window.saveLocalState = saveLocalState;
-
-        function persistState(triggerRemotePlay = false) {
-            saveLocalState();
-            if (window.cloudSync && typeof window.cloudSync.pushToCloud === 'function') {
-                window.cloudSync.pushToCloud(triggerRemotePlay);
-            }
-        }
-
-        function loadInitialData() {
-            try {
-                const params = new URLSearchParams(window.location.search || '');
-                const encodedParam = params.get('karaoke_data');
-                if (encodedParam) {
-                    const decodedJson = decodeURIComponent(escape(atob(encodedParam)));
-                    const sharedObj = JSON.parse(decodedJson);
-                    if (sharedObj && Array.isArray(sharedObj.playlist)) {
-                        if (Array.isArray(sharedObj.singers) && sharedObj.singers.length > 0) state.singers = sharedObj.singers;
-                        if (sharedObj.favorites && typeof sharedObj.favorites === 'object') state.favorites = sharedObj.favorites;
-                        state.playlist = normalizePlaylist(sharedObj.playlist);
-                        state.upNextQueue = Array.isArray(sharedObj.upNextQueue) ? sharedObj.upNextQueue : [];
-                        state.currentSongId = state.playlist[0] ? state.playlist[0].id : null;
-                        saveLocalState();
-                        return;
-                    }
-                }
-            } catch (err) {}
-
-            try {
-                const raw = safeGetItem('karaoke_dhta_state_v4') || safeGetItem('karaoke_dhta_state_v3');
-                if (raw) {
-                    const saved = JSON.parse(raw);
-                    if (saved && typeof saved === 'object') {
-                        if (Array.isArray(saved.singers) && saved.singers.length > 0) state.singers = saved.singers;
-                        if (saved.favorites && typeof saved.favorites === 'object') state.favorites = saved.favorites;
-                        state.playlist = Array.isArray(saved.playlist)
-                            ? normalizePlaylist(saved.playlist)
-                            : normalizePlaylist(DEFAULT_KARAOKE_LIST);
-                        state.upNextQueue = Array.isArray(saved.upNextQueue) ? saved.upNextQueue : [];
-                        state.activeSinger = saved.activeSinger || 'all';
-                        state.currentSingerForView = saved.currentSingerForView || state.singers[0] || 'Duy Hinh';
-                        state.currentSongId = saved.currentSongId || (state.playlist[0] ? state.playlist[0].id : null);
-                        state.ytServer = String(saved.ytServer || '3');
-                        state.roomCode = saved.roomCode || 'DHTA-4105';
-                        state.remoteControl = Boolean(saved.remoteControl);
-                        return;
-                    }
-                }
-            } catch (err) {}
-
-            state.playlist = normalizePlaylist(DEFAULT_KARAOKE_LIST);
-            state.singers = [...DEFAULT_SINGERS];
-            state.activeSinger = 'all';
-            state.currentSingerForView = 'Duy Hinh';
-            state.currentSongId = state.playlist[0] ? state.playlist[0].id : null;
-        }
-
-        async function pasteFromClipboard() {
-            const urlInput = document.getElementById('input-yt-url');
-            if (!urlInput) return;
-            urlInput.focus();
-
-            try {
-                if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
-                    const text = await navigator.clipboard.readText();
-                    if (text && text.trim()) {
-                        urlInput.value = text.trim();
-                        urlInput.dispatchEvent(new Event('input', { bubbles: true }));
-                        showToast('Đã dán link từ bộ nhớ tạm!', 'success');
-                        return;
-                    }
-                }
-            } catch (err) {}
-
-            try {
-                const pasted = document.execCommand('paste');
-                if (pasted && urlInput.value.trim()) {
-                    showToast('Đã dán link vào ô nhập!', 'success');
-                    return;
-                }
-            } catch (err) {}
-
-            urlInput.select();
-            showToast('Nhấn Ctrl+V (hoặc giữ & chọn Dán) trong ô link nhé!', 'info');
-        }
-        window.pasteFromClipboard = pasteFromClipboard;
-
-        // TÌM NHẠC VÀO LIST CHỜ MÀ KHÔNG ẢNH HƯỞNG VIDEO ĐANG CHẠY
-        async function quickAddLinkToQueue() {
-            const input = document.getElementById('input-queue-search');
-            const singerSel = document.getElementById('input-queue-singer');
-            const raw = input ? input.value.trim() : '';
-            const videoId = extractYouTubeId(raw);
-
-            if (!videoId) {
-                showToast('Hãy dán link hoặc ID YouTube rồi bấm "+ Vào List Chờ", hoặc bấm "Tìm Nhạc" để tìm theo tên bài.', 'info');
-                return;
-            }
-
-            const title = await fetchSongTitleSafe(videoId);
-            const singer = singerSel ? singerSel.value : '';
-            addVideoDirectlyToQueue(videoId, title, singer);
-            if (input) input.value = '';
-        }
-
-        function addVideoDirectlyToQueue(videoId, title, singer = '') {
-            if (!videoId) return;
-            const cleanTitle = (title && title.trim()) ? title.trim() : `Karaoke (${videoId})`;
-
-            // Lưu vào kho bài hát nếu chưa có để lần sau dùng lại dễ dàng
-            let song = state.playlist.find(s => s.videoId === videoId);
-            if (!song) {
-                song = {
-                    id: `song-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                    videoId: videoId,
-                    title: cleanTitle,
-                    favorites: singer ? [singer] : []
-                };
-                state.playlist.unshift(song);
-            } else if (singer) {
-                if (!Array.isArray(song.favorites)) song.favorites = [];
-                if (!song.favorites.includes(singer)) song.favorites.push(singer);
-            }
-
-            if (singer) {
-                if (!Array.isArray(state.favorites[singer])) state.favorites[singer] = [];
-                if (!state.favorites[singer].includes(song.id)) state.favorites[singer].push(song.id);
-            }
-
-            if (!Array.isArray(state.upNextQueue)) state.upNextQueue = [];
-            state.upNextQueue.push({
-                qId: `q-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-                songId: song.id,
-                videoId: song.videoId,
-                title: song.title,
-                singer: singer
-            });
-
-            // Chỉ cập nhật dữ liệu & list chờ, KHÔNG gọi selectAndPlaySong hay loadYouTubeVideo
-            persistState(false);
-            renderSingerTabs();
-            renderPlaylist();
-            renderUpNextQueue();
-            showToast(`Đã thêm "${song.title}" vào List Chờ (video hiện tại vẫn chạy bình thường)!`, 'success');
-        }
-
-        async function searchYouTubeForQueue() {
-            const input = document.getElementById('input-queue-search');
-            const resultsEl = document.getElementById('queue-search-results');
-            const singerSel = document.getElementById('input-queue-singer');
-            if (!input || !resultsEl) return;
-
-            const query = input.value.trim();
-            if (!query) {
-                showToast('Nhập tên bài hát cần tìm (vd: Bolero karaoke, Tình bơ vơ)...', 'info');
-                input.focus();
-                return;
-            }
-
-            // Nếu người dùng nhập thẳng link/ID YouTube thì thêm/hiển thị ngay
-            const directId = extractYouTubeId(query);
-            if (directId) {
-                const title = await fetchSongTitleSafe(directId);
-                renderQueueSearchCards([{ videoId: directId, title }], singerSel ? singerSel.value : '');
-                return;
-            }
-
-            resultsEl.innerHTML = `<div class="text-center py-3 text-xs text-cyan-300"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang tìm nhạc "${escapeHtml(query)}"...</div>`;
-
-            const candidates = [];
-            const seenIds = new Set();
-
-            function pushCandidate(vid, ttl) {
-                if (!vid || !/^[a-zA-Z0-9_-]{11}$/.test(vid) || seenIds.has(vid)) return;
-                seenIds.add(vid);
-                candidates.push({ videoId: vid, title: ttl || `Karaoke ${vid}` });
-            }
-
-            // 1. Tìm trong danh sách có sẵn của người dùng trước
-            state.playlist.forEach(s => {
-                if (s.title && s.title.toLowerCase().includes(query.toLowerCase())) {
-                    pushCandidate(s.videoId, s.title);
-                }
-            });
-
-            // 2. Lấy gợi ý từ khóa YouTube (JSONP) để tạo truy vấn tìm kiếm liên quan
-            const suggestions = await fetchYouTubeSuggestions(query);
-            const searchTerms = [query, `${query} karaoke`, ...suggestions.slice(0, 3)];
-
-            // Thử lấy kết quả từ public search proxy nếu có, hoặc tạo thẻ mở YouTube tìm kiếm + thêm nhanh
-            for (const term of searchTerms.slice(0, 3)) {
-                try {
-                    const ctrl = new AbortController();
-                    const tm = setTimeout(() => ctrl.abort(), 2500);
-                    const resp = await fetch(`https://noembed.com/embed?url=${encodeURIComponent('https://www.youtube.com/results?search_query=' + encodeURIComponent(term))}`, { signal: ctrl.signal });
-                    clearTimeout(tm);
-                    if (resp.ok) {
-                        const data = await resp.json();
-                        const vid = extractYouTubeId(data.url || '');
-                        if (vid && data.title) pushCandidate(vid, data.title);
-                    }
-                } catch (e) {}
-            }
-
-            renderQueueSearchCards(candidates, singerSel ? singerSel.value : '', query, suggestions);
-        }
-
-        function fetchYouTubeSuggestions(query) {
-            return new Promise((resolve) => {
-                const cbName = `ytSuggestCb_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-                const script = document.createElement('script');
-                const timer = setTimeout(() => {
-                    cleanup();
-                    resolve([]);
-                }, 2200);
-
-                function cleanup() {
-                    clearTimeout(timer);
-                    try { delete window[cbName]; } catch (e) {}
-                    if (script.parentNode) script.parentNode.removeChild(script);
-                }
-
-                window[cbName] = (data) => {
-                    cleanup();
-                    const list = Array.isArray(data) && Array.isArray(data[1]) ? data[1] : [];
-                    resolve(list.filter(item => typeof item === 'string'));
-                };
-
-                script.src = `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q=${encodeURIComponent(query)}&callback=${cbName}`;
-                script.onerror = () => {
-                    cleanup();
-                    resolve([]);
-                };
-                document.body.appendChild(script);
-            });
-        }
-
-        function renderQueueSearchCards(items, singer, rawQuery = '', suggestions = []) {
-            const resultsEl = document.getElementById('queue-search-results');
-            if (!resultsEl) return;
-
-            let html = '';
-
-            if (rawQuery && !extractYouTubeId(rawQuery)) {
-                const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(rawQuery + ' karaoke')}`;
-                html += `
-                    <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-stage-950 border border-cyan-500/30 text-xs">
-                        <div class="min-w-0 flex-1">
-                            <span class="text-slate-300">Mở tab YouTube tìm </span>
-                            <b class="text-cyan-300">"${escapeHtml(rawQuery)} karaoke"</b>
-                            <span class="text-[10px] text-slate-400 block">Copy link video bạn chọn rồi dán vào ô bên trên để bỏ vào List Chờ</span>
-                        </div>
-                        <a href="${ytSearchUrl}" target="_blank" rel="noopener noreferrer"
-                           class="px-2.5 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white font-semibold text-[11px] shrink-0 flex items-center gap-1">
-                            <i class="fa-brands fa-youtube"></i> Mở YouTube
-                        </a>
-                    </div>
-                `;
-            }
-
-            if (Array.isArray(suggestions) && suggestions.length > 0) {
-                html += `
-                    <div class="flex items-center gap-1 flex-wrap py-0.5">
-                        <span class="text-[10px] text-slate-400">Gợi ý:</span>
-                        ${suggestions.slice(0, 4).map(sug => `
-                            <button type="button" data-sug-q="${escapeHtml(sug)}" class="px-2 py-0.5 rounded-full bg-stage-800 hover:bg-stage-700 text-[10px] text-purple-200 border border-slate-700 transition">
-                                ${escapeHtml(sug)}
-                            </button>
-                        `).join('')}
-                    </div>
-                `;
-            }
-
-            if (items.length > 0) {
-                html += items.map(item => `
-                    <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-stage-950 border border-slate-800 hover:border-slate-700">
-                        <div class="flex items-center gap-2 min-w-0 flex-1">
-                            <img src="https://i.ytimg.com/vi/${escapeHtml(item.videoId)}/mqdefault.jpg"
-                                 onerror="this.src='https://placehold.co/120x68/1a1a28/8b5cf6?text=YT'"
-                                 alt="" class="w-12 h-8 rounded object-cover shrink-0 bg-stage-900">
-                            <div class="min-w-0 flex-1">
-                                <div class="full-song-title text-xs font-semibold text-white">${escapeHtml(item.title)}</div>
-                                ${singer ? `<span class="text-[10px] text-neon-pink">Cho: ${escapeHtml(singer)}</span>` : ''}
-                            </div>
-                        </div>
-                        <button type="button"
-                                data-q-add-vid="${escapeHtml(item.videoId)}"
-                                data-q-add-title="${escapeHtml(item.title)}"
-                                data-q-add-singer="${escapeHtml(singer)}"
-                                class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 font-bold text-[11px] shrink-0 flex items-center gap-1">
-                            <i class="fa-solid fa-plus"></i> List Chờ
-                        </button>
-                    </div>
-                `).join('');
-            }
-
-            resultsEl.innerHTML = html;
-
-            resultsEl.querySelectorAll('button[data-sug-q]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const inp = document.getElementById('input-queue-search');
-                    if (inp) {
-                        inp.value = btn.getAttribute('data-sug-q');
-                        searchYouTubeForQueue();
-                    }
-                });
-            });
-
-            resultsEl.querySelectorAll('button[data-q-add-vid]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    addVideoDirectlyToQueue(
-                        btn.getAttribute('data-q-add-vid'),
-                        btn.getAttribute('data-q-add-title'),
-                        btn.getAttribute('data-q-add-singer')
-                    );
-                });
-            });
-        }
-
-        function bindStaticEvents() {
-            const btnPaste = document.getElementById('btn-paste-link');
-            if (btnPaste) {
-                btnPaste.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    pasteFromClipboard();
-                });
-            }
-
-            const btnSearchQueue = document.getElementById('btn-search-queue-yt');
-            if (btnSearchQueue) btnSearchQueue.addEventListener('click', searchYouTubeForQueue);
-
-            const btnQuickAddQueue = document.getElementById('btn-quick-add-queue');
-            if (btnQuickAddQueue) btnQuickAddQueue.addEventListener('click', quickAddLinkToQueue);
-
-            const queueSearchInput = document.getElementById('input-queue-search');
-            if (queueSearchInput) {
-                queueSearchInput.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        if (extractYouTubeId(queueSearchInput.value)) quickAddLinkToQueue();
-                        else searchYouTubeForQueue();
-                    }
-                });
-            }
-
-            const addSongForm = document.getElementById('add-song-form');
-            if (addSongForm) {
-                addSongForm.addEventListener('submit', (e) => {
-                    e.preventDefault();
-                    handleAddSong('favorite');
-                });
-            }
-
-            const btnAddQueue = document.getElementById('btn-add-to-queue');
-            if (btnAddQueue) btnAddQueue.addEventListener('click', () => handleAddSong('queue'));
-
-            const btnPlayNow = document.getElementById('btn-play-now-add');
-            if (btnPlayNow) btnPlayNow.addEventListener('click', () => handleAddSong('now'));
-
-            const btnOpenAddSinger = document.getElementById('btn-open-add-singer');
-            if (btnOpenAddSinger) btnOpenAddSinger.addEventListener('click', () => openModal('modal-add-singer'));
-
-            const formAddSinger = document.getElementById('form-add-singer');
-            if (formAddSinger) formAddSinger.addEventListener('submit', handleAddNewSinger);
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            bindStaticEvents();
-            loadInitialData();
-            applyServerButtonStyle(state.ytServer);
-            renderSingerTabs();
-            renderUpNextQueue();
-            renderPlaylist();
-
-            const remoteToggle = document.getElementById('cloud-remote-sync-toggle');
-            if (remoteToggle) remoteToggle.checked = state.remoteControl;
-
-            if (state.playlist.length > 0) {
-                const targetId = state.currentSongId || state.playlist[0].id;
-                selectAndPlaySong(targetId, false);
-            } else {
-                updatePlayerUI();
-            }
-        });
-
-        let fallbackCheckTimer = null;
-
-        function teardownYouTubePlayers() {
-            if (fallbackCheckTimer) {
-                clearTimeout(fallbackCheckTimer);
-                fallbackCheckTimer = null;
-            }
+                        if (Array.isArray(data.playlist) && data.playlist.length > 0) {
+                            window.state.playlist = window.normalizePlaylist(data.playlist
