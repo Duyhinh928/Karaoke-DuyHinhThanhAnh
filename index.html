@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Genos2 Sheet">
-  <title>Genos2 Pro-Notenpult & Sheet Manager v15.4</title>
+  <title>Genos2 Pro-Notenpult & Sheet Manager v15.5</title>
   <!-- Thư viện PDF.js chuẩn để hiển thị PDF sắc nét -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- Supabase JS SDK v2 để đồng bộ Setlist & PDF/JPG qua Cloud -->
@@ -3287,8 +3287,8 @@ Các Setlist thuộc nhóm này sẽ tự động chuyển về "${fallbackGroup
     }
   }
 
-  function base64ToArrayBufferSafe(b64Str) {
-    const cleanB64 = String(b64Str || '').replace(/\s+/g, '');
+  function decodeBase64ToUint8Array(b64Str) {
+    const cleanB64 = String(b64Str || '').replace(/[^A-Za-z0-9+/=]/g, '');
     const sliceSize = 0x18000; // 96 KB (bội số của 3 và 4)
     const totalLen = cleanB64.length;
     const tempChunks = [];
@@ -3312,84 +3312,167 @@ Các Setlist thuộc nhóm này sẽ tự động chuyển về "${fallbackGroup
       offset += tempChunks[k].length;
       tempChunks[k] = null;
     }
-    return combined.buffer;
+    return combined;
   }
 
-  function extractJsonFieldEnd(str, startIdx) {
-    let inString = false;
-    let escaped = false;
-    for (let i = startIdx; i < str.length; i++) {
-      const ch = str.charAt(i);
-      if (inString) {
-        if (escaped) {
-          escaped = false;
-        } else if (ch === '\\') {
-          escaped = true;
-        } else if (ch === '"') {
-          inString = false;
-        }
-      } else if (ch === '"') {
-        inString = true;
-      } else if (ch === ',') {
-        return i;
+  function base64ToArrayBufferSafe(b64Str) {
+    return decodeBase64ToUint8Array(b64Str).buffer;
+  }
+
+  function readFileChunkText(file, startByte, endByte) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result || '');
+      reader.onerror = () => reject(reader.error || new Error('Lỗi đọc mảnh file'));
+      reader.readAsText(file.slice(startByte, endByte), 'utf-8');
+    });
+  }
+
+  async function importBackupFileLowMemory(file, onProgress) {
+    const fileSize = file.size;
+    // Đọc phần đầu tối đa 256 KB để tìm vị trí bắt đầu của object "files"
+    const headLimit = Math.min(fileSize, 262144);
+    let headText = await readFileChunkText(file, 0, headLimit);
+    let filesKeyPos = headText.indexOf('"files"');
+    let filesKeyAbsPos = filesKeyPos !== -1 ? filesKeyPos : -1;
+
+    // Nếu phần appState dài hơn 256 KB, quét từng đoạn 256 KB để tìm '"files"'
+    let scanOffset = 0;
+    const scanStep = 262144;
+    while (filesKeyAbsPos === -1 && scanOffset < fileSize) {
+      const overlap = Math.min(scanOffset, 32);
+      const chunkStart = Math.max(0, scanOffset - overlap);
+      const chunkEnd = Math.min(fileSize, scanOffset + scanStep);
+      const chunkStr = await readFileChunkText(file, chunkStart, chunkEnd);
+      const foundRel = chunkStr.indexOf('"files"');
+      if (foundRel !== -1) {
+        filesKeyAbsPos = chunkStart + foundRel;
+        break;
       }
-    }
-    return str.length;
-  }
-
-  function parseBackupFileObjectByStream(text) {
-    const filesKeyPos = text.indexOf('"files"');
-    if (filesKeyPos === -1) {
-      const fullObj = JSON.parse(text);
-      return { appState: fullObj.appState, files: fullObj.files || {} };
+      scanOffset += scanStep;
     }
 
-    let statePart = text.slice(0, filesKeyPos).trim();
+    // Trường hợp file sao lưu nhỏ hoặc không có khóa "files"
+    if (filesKeyAbsPos === -1) {
+      if (fileSize > 180 * 1024 * 1024) {
+        throw new Error('File quá lớn để đọc toàn bộ một lần vào RAM trình duyệt.');
+      }
+      const fullText = await readFileChunkText(file, 0, fileSize);
+      const fullObj = JSON.parse(fullText);
+      if (!fullObj || !fullObj.appState) throw new Error('File không hợp lệ (thiếu appState)');
+      return { appState: fullObj.appState, filesMap: fullObj.files || {} };
+    }
+
+    // Phân tích appState từ phần trước '"files"'
+    let statePart = await readFileChunkText(file, 0, filesKeyAbsPos);
+    statePart = statePart.trim();
+    if (statePart.startsWith('{"appState":')) {
+      let body = statePart.slice('{"appState":'.length).trim();
+      if (body.endsWith(',')) body = body.slice(0, -1).trim();
+      const headerState = JSON.parse(body);
+      if (!headerState || !headerState.setlists) {
+        throw new Error('File không hợp lệ (thiếu appState)');
+      }
+
+      // Tìm dấu '{' mở đầu object "files"
+      const afterKeyText = await readFileChunkText(file, filesKeyAbsPos + 7, Math.min(fileSize, filesKeyAbsPos + 128));
+      const braceRel = afterKeyText.indexOf('{');
+      if (braceRel === -1) {
+        return { appState: headerState, filesMap: null, streamFile: null, streamStart: 0 };
+      }
+      const streamStart = filesKeyAbsPos + 7 + braceRel + 1;
+      return {
+        appState: headerState,
+        filesMap: null,
+        streamFile: file,
+        streamStart
+      };
+    }
+
+    // Fallback nếu cấu trúc JSON hơi khác
     if (statePart.endsWith(',')) statePart = statePart.slice(0, -1);
     if (!statePart.endsWith('}')) statePart = statePart + '}';
     const headerObj = JSON.parse(statePart);
-    if (!headerObj || !headerObj.appState) {
-      throw new Error('File không hợp lệ (thiếu appState)');
-    }
+    if (!headerObj || !headerObj.appState) throw new Error('File không hợp lệ');
+    const afterKeyText = await readFileChunkText(file, filesKeyAbsPos + 7, Math.min(fileSize, filesKeyAbsPos + 128));
+    const braceRel = afterKeyText.indexOf('{');
+    const streamStart = braceRel !== -1 ? (filesKeyAbsPos + 7 + braceRel + 1) : fileSize;
+    return {
+      appState: headerObj.appState,
+      filesMap: null,
+      streamFile: file,
+      streamStart
+    };
+  }
 
-    const filesBraceStart = text.indexOf('{', filesKeyPos + 7);
-    if (filesBraceStart === -1) {
-      return { appState: headerObj.appState, files: {} };
-    }
+  async function streamAndStoreBackupFiles(file, startOffset, onProgress) {
+    const fileSize = file.size;
+    let pos = startOffset;
+    const blockSize = 4 * 1024 * 1024; // Đọc từng khối 4 MB để tiết kiệm RAM
+    let buf = '';
+    let restoredCount = 0;
 
-    const parsedFiles = {};
-    let pos = filesBraceStart + 1;
-    const len = text.length;
-
-    while (pos < len) {
-      while (pos < len && /[\s,]/.test(text.charAt(pos))) pos++;
-      if (pos >= len || text.charAt(pos) === '}') break;
-      if (text.charAt(pos) !== '"') break;
-
-      // Đọc fileId
-      let idEnd = pos + 1;
-      let idEsc = false;
-      while (idEnd < len) {
-        const c = text.charAt(idEnd);
-        if (idEsc) idEsc = false;
-        else if (c === '\\') idEsc = true;
-        else if (c === '"') break;
-        idEnd++;
+    async function ensureBuffered(minChars) {
+      while (buf.length < minChars && pos < fileSize) {
+        const nextEnd = Math.min(fileSize, pos + blockSize);
+        const piece = await readFileChunkText(file, pos, nextEnd);
+        pos = nextEnd;
+        buf += piece;
+        if (onProgress) onProgress(pos, fileSize, restoredCount);
       }
-      const fileId = JSON.parse(text.slice(pos, idEnd + 1));
-      pos = idEnd + 1;
-      while (pos < len && text.charAt(pos) !== ':') pos++;
-      pos++; // bỏ ':'
-      while (pos < len && /\s/.test(text.charAt(pos))) pos++;
+    }
 
-      if (text.charAt(pos) === '{') {
-        // Tìm điểm kết thúc của object file này bằng cách đếm ngoặc nhọn ngoài chuỗi
-        let depth = 0;
-        let inStr = false;
-        let esc = false;
-        let objEnd = pos;
-        for (; objEnd < len; objEnd++) {
-          const ch = text.charAt(objEnd);
+    function skipWhitespaceAndCommas() {
+      let i = 0;
+      while (i < buf.length && /[\s,]/.test(buf.charAt(i))) i++;
+      if (i > 0) buf = buf.slice(i);
+    }
+
+    while (true) {
+      await ensureBuffered(128);
+      skipWhitespaceAndCommas();
+      if (!buf.length || buf.charAt(0) === '}') break;
+      if (buf.charAt(0) !== '"') break;
+
+      // Đọc khóa fileId
+      let idEnd = -1;
+      let idEsc = false;
+      while (true) {
+        for (let i = 1; i < buf.length; i++) {
+          const ch = buf.charAt(i);
+          if (idEsc) idEsc = false;
+          else if (ch === '\\') idEsc = true;
+          else if (ch === '"') { idEnd = i; break; }
+        }
+        if (idEnd !== -1 || pos >= fileSize) break;
+        await ensureBuffered(buf.length + blockSize);
+      }
+      if (idEnd === -1) break;
+
+      const fileId = JSON.parse(buf.slice(0, idEnd + 1));
+      buf = buf.slice(idEnd + 1);
+
+      await ensureBuffered(64);
+      const colonIdx = buf.indexOf(':');
+      if (colonIdx === -1) break;
+      buf = buf.slice(colonIdx + 1);
+
+      await ensureBuffered(64);
+      let ws = 0;
+      while (ws < buf.length && /\s/.test(buf.charAt(ws))) ws++;
+      if (ws > 0) buf = buf.slice(ws);
+
+      if (!buf.startsWith('{')) break;
+
+      // Tìm dấu '}' đóng của từng entry file mà không cần nạp toàn bộ file vào RAM
+      let depth = 0;
+      let inStr = false;
+      let esc = false;
+      let entryEnd = -1;
+
+      while (true) {
+        for (let i = 0; i < buf.length; i++) {
+          const ch = buf.charAt(i);
           if (inStr) {
             if (esc) esc = false;
             else if (ch === '\\') esc = true;
@@ -3399,18 +3482,42 @@ Các Setlist thuộc nhóm này sẽ tự động chuyển về "${fallbackGroup
             else if (ch === '{') depth++;
             else if (ch === '}') {
               depth--;
-              if (depth === 0) break;
+              if (depth === 0) {
+                entryEnd = i;
+                break;
+              }
             }
           }
         }
-        const rawEntry = text.slice(pos, objEnd + 1);
-        const entryObj = JSON.parse(rawEntry);
-        parsedFiles[fileId] = entryObj;
-        pos = objEnd + 1;
+        if (entryEnd !== -1) break;
+        if (pos >= fileSize) break;
+        await ensureBuffered(buf.length + blockSize);
       }
+
+      if (entryEnd === -1) break;
+
+      const rawEntry = buf.slice(0, entryEnd + 1);
+      buf = buf.slice(entryEnd + 1);
+
+      try {
+        const entryObj = JSON.parse(rawEntry);
+        if (entryObj && entryObj.base64) {
+          const bytes = decodeBase64ToUint8Array(entryObj.base64);
+          entryObj.base64 = null;
+          await dbPut('files', fileId, {
+            data: bytes.buffer,
+            mimeType: entryObj.mimeType || 'application/octet-stream'
+          });
+          restoredCount++;
+        }
+      } catch (entryErr) {
+        console.warn('Bỏ qua file lỗi khi khôi phục:', fileId, entryErr);
+      }
+
+      if (onProgress) onProgress(pos, fileSize, restoredCount);
     }
 
-    return { appState: headerObj.appState, files: parsedFiles };
+    return restoredCount;
   }
 
   document.getElementById('import-input').addEventListener('change', async (e) => {
@@ -3421,36 +3528,40 @@ Các Setlist thuộc nhóm này sẽ tự động chuyển về "${fallbackGroup
     try {
       const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
       if (statusBox) {
-        statusBox.textContent = `⏳ Đang đọc file sao lưu (${sizeMB} MB)...`;
+        statusBox.textContent = `⏳ Đang đọc cấu trúc file sao lưu (${sizeMB} MB)...`;
         statusBox.style.color = '#ffd54f';
       }
 
-      // Đọc qua ArrayBuffer để tránh lỗi mất quyền đọc stream trên một số trình duyệt
-      const rawBuf = await file.arrayBuffer();
-      const text = new TextDecoder('utf-8').decode(rawBuf);
+      const plan = await importBackupFileLowMemory(file);
+      if (!plan || !plan.appState) throw new Error('File không hợp lệ');
 
-      let parsed = null;
-      try {
-        parsed = JSON.parse(text);
-      } catch (jsonErr) {
-        parsed = parseBackupFileObjectByStream(text);
-      }
-      if (!parsed || !parsed.appState) throw new Error('File không hợp lệ');
-
-      const fileEntries = Object.entries(parsed.files || {});
-      for (let idx = 0; idx < fileEntries.length; idx++) {
-        const [fileId, fObj] = fileEntries[idx];
-        if (!fObj || !fObj.base64) continue;
-        if (statusBox && fileEntries.length > 3 && idx % 3 === 0) {
-          statusBox.textContent = `⏳ Đang khôi phục file (${idx + 1}/${fileEntries.length})...`;
+      if (plan.streamFile) {
+        await streamAndStoreBackupFiles(plan.streamFile, plan.streamStart, (readBytes, totalBytes, count) => {
+          if (statusBox) {
+            const pct = totalBytes > 0 ? Math.min(100, Math.round((readBytes / totalBytes) * 100)) : 0;
+            statusBox.textContent = `⏳ Đang khôi phục dữ liệu: ${pct}% (${count} file)...`;
+            statusBox.style.color = '#ffd54f';
+          }
+        });
+      } else if (plan.filesMap) {
+        const fileEntries = Object.entries(plan.filesMap);
+        for (let idx = 0; idx < fileEntries.length; idx++) {
+          const [fileId, fObj] = fileEntries[idx];
+          if (!fObj || !fObj.base64) continue;
+          if (statusBox && fileEntries.length > 2) {
+            statusBox.textContent = `⏳ Đang khôi phục file (${idx + 1}/${fileEntries.length})...`;
+          }
+          const bytes = decodeBase64ToUint8Array(fObj.base64);
+          fObj.base64 = null;
+          await dbPut('files', fileId, {
+            data: bytes.buffer,
+            mimeType: fObj.mimeType || 'application/octet-stream'
+          });
         }
-        const buf = base64ToArrayBufferSafe(fObj.base64);
-        await dbPut('files', fileId, { data: buf, mimeType: fObj.mimeType || 'application/octet-stream' });
-        fObj.base64 = null; // Giải phóng bộ nhớ chuỗi base64 ngay sau khi ghi vào IndexedDB
+        plan.filesMap = null;
       }
 
-      parsed.files = null;
-      appState = parsed.appState;
+      appState = plan.appState;
       await saveAppState();
       renderSetlistSelect();
       renderSongList();
