@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Genos2 Sheet">
-  <title>Genos2 Pro-Notenpult & Sheet Manager v15.5</title>
+  <title>Genos2 Pro-Notenpult & Sheet Manager v16.0</title>
   <!-- Thư viện PDF.js chuẩn để hiển thị PDF sắc nét -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- Supabase JS SDK v2 để đồng bộ Setlist & PDF/JPG qua Cloud -->
@@ -499,10 +499,12 @@
   <div class="setlist-group-row">
     <select id="setlist-group-select" title="Lọc Setlist theo Nhóm (vd: Guitar Classic, Sách học Keyboard, Nhạc bản để đàn, Favorit cho người hát)" onchange="onSetlistGroupChange(this.value)"></select>
     <button type="button" class="web-btn" onclick="createNewSetlistGroup()" title="Tạo Nhóm Setlist mới">+ Nhóm</button>
-    <button type="button" class="secondary" onclick="assignCurrentSetlistGroup()" title="Chuyển Setlist sang nhóm khác / Quản lý nhóm">⇄ Chuyển nhóm</button>
+    <button type="button" class="secondary" onclick="renameActiveOrSelectedSetlistGroup()" title="Sửa tên Nhóm Setlist đang chọn hoặc nhóm của Setlist hiện tại">✎ Tên nhóm</button>
+    <button type="button" class="secondary" onclick="assignCurrentSetlistGroup()" title="Chuyển Setlist sang nhóm khác / Quản lý nhóm">⇄</button>
   </div>
   <div class="setlist-bar compact-setlist-row">
     <select id="setlist-select" onchange="switchSetlist(this.value)"></select>
+    <button class="web-btn" style="background:#b86b00;" onclick="openSingerFavoritPickerModal()" title="Lựa bài có sẵn từ kho để bỏ vào Setlist Favorit cho người hát">⭐</button>
     <button class="web-btn" onclick="openShareSetlistsModal()" title="Lựa chọn Setlist để đẩy sang phòng chia sẻ">📤</button>
     <button class="secondary" onclick="createNewSetlist()" title="Tạo Setlist mới">+</button>
     <button class="secondary" onclick="renameCurrentSetlist()" title="Đổi tên Setlist">✎</button>
@@ -563,6 +565,11 @@
         <button type="button" class="web-btn" style="padding:2px 7px; font-size:0.72em; min-height:24px;" onclick="focusAndFilterPdf()" title="Lọc nhanh chỉ file PDF và trỏ con trỏ tìm kiếm">📕 Lọc PDF</button>
         <button type="button" class="icon-btn" style="padding:2px 6px; font-size:0.72em; min-height:24px;" onclick="clearSongFilter()">Xóa lọc</button>
       </div>
+    </div>
+    <div class="filter-pills" id="search-scope-pills" style="margin-bottom:6px;">
+      <button type="button" class="filter-pill active" data-scope="current" onclick="setSearchScope('current')" title="Chỉ tìm trong Setlist đang mở">📂 Setlist này</button>
+      <button type="button" class="filter-pill" data-scope="group" onclick="setSearchScope('group')" title="Tìm trong tất cả Setlist thuộc Nhóm đang chọn">🗂 Nhóm này</button>
+      <button type="button" class="filter-pill" data-scope="all" onclick="setSearchScope('all')" title="Tìm toàn bộ bài hát trong mọi Nhóm & Setlist">🌐 Tất cả Setlist</button>
     </div>
     <input type="text" id="song-search-input" placeholder="Gõ tên file PDF, Điệu (Style), Bank hoặc ghi chú..." oninput="renderSongList()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); openFirstVisibleSong(); }">
     <div class="filter-pills" id="type-filter-pills">
@@ -687,6 +694,7 @@
       </select>
       <input type="text" id="quick-rhythm-input" placeholder="Hoặc gõ tên điệu riêng..." style="flex:1; min-width:140px; background:#151515; border:1px solid #444; color:#fff; padding:6px 8px; border-radius:4px; font-size:0.85em; user-select:text; -webkit-user-select:text;" onkeydown="if(event.key==='Enter'){ event.preventDefault(); applyQuickRhythmToActiveSong(); }">
       <button type="button" class="web-btn" onclick="applyQuickRhythmToActiveSong()">🥁 Lưu Điệu</button>
+      <button type="button" class="web-btn" style="background:#b86b00;" onclick="quickAddActiveSongToFavorit()" title="Bỏ bài đang mở vào Setlist Favorit cho người hát">⭐ Bỏ vào Favorit</button>
       <button type="button" class="secondary" style="background:#b71c1c;" onclick="openActiveSongOnYouTube()" title="Mở YouTube để nghe nhạc và bắt điệu của bài đang mở">▶ Nghe YouTube</button>
     </div>
     <textarea id="song-memo" placeholder="Ghi chú thêm (Intro, Ending, Đổi tiếng, Chuyển tông...)" oninput="saveSongNotes()"></textarea>
@@ -864,12 +872,16 @@
     return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(queryText.trim());
   }
 
-  function openSongOnYouTubeById(songId) {
-    const sl = getCurrentSetlist();
+  function openSongOnYouTubeFromSetlist(setlistId, songId) {
+    const sl = appState.setlists[setlistId] || getCurrentSetlist();
     const song = sl.songs.find(s => s.id === songId);
     if (!song) return;
     const url = buildYouTubeSearchUrl(song);
     window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  function openSongOnYouTubeById(songId) {
+    openSongOnYouTubeFromSetlist(appState.currentSetlistId, songId);
   }
 
   function openActiveSongOnYouTube() {
@@ -1241,6 +1253,52 @@
       statusEl.style.color = '#81c784';
       statusEl.textContent = `✅ Đã chuyển ${movedCount} Setlist sang nhóm "${targetGroup}"!`;
     }
+  }
+
+  async function renameSetlistGroupByName(oldName) {
+    ensureSetlistGroupsInitialized();
+    const idx = appState.setlistGroups.indexOf(oldName);
+    if (idx !== -1) {
+      await renameSetlistGroupByIndex(idx);
+      return;
+    }
+    const newNameRaw = prompt('Nhập tên mới cho nhóm:', oldName);
+    if (!newNameRaw || !newNameRaw.trim() || newNameRaw.trim() === oldName) return;
+    const newName = newNameRaw.trim();
+    if (appState.setlistGroups.includes(newName)) {
+      alert('Tên nhóm này đã tồn tại!');
+      return;
+    }
+    appState.setlistGroups.push(newName);
+    Object.values(appState.setlists || {}).forEach(sl => {
+      if (sl.group === oldName) sl.group = newName;
+    });
+    if (activeSetlistGroupFilter === oldName) {
+      activeSetlistGroupFilter = newName;
+    }
+    await saveAppState();
+    renderSetlistGroupSelect();
+    renderSetlistSelect();
+    renderSongList();
+    if (document.getElementById('setlist-group-manager-modal') && document.getElementById('setlist-group-manager-modal').style.display === 'flex') {
+      renderGroupManagerModalUI();
+    }
+  }
+
+  async function renameActiveOrSelectedSetlistGroup() {
+    ensureSetlistGroupsInitialized();
+    let targetGroup = '';
+    if (activeSetlistGroupFilter && activeSetlistGroupFilter !== '__all__') {
+      targetGroup = activeSetlistGroupFilter;
+    } else {
+      const curSl = getCurrentSetlist();
+      targetGroup = (curSl && curSl.group) || appState.setlistGroups[0] || '';
+    }
+    if (!targetGroup) {
+      alert('Chưa có nhóm Setlist nào để sửa tên.');
+      return;
+    }
+    await renameSetlistGroupByName(targetGroup);
   }
 
   async function renameSetlistGroupByIndex(idx) {
@@ -3024,8 +3082,32 @@ Các Setlist thuộc nhóm này sẽ tự động chuyển về "${fallbackGroup
   function openFirstVisibleSong() {
     const firstLi = document.querySelector('#song-list li[data-song-id]');
     if (firstLi && firstLi.dataset.songId) {
-      openSong(firstLi.dataset.songId);
+      const targetSlId = firstLi.dataset.setlistId || appState.currentSetlistId;
+      openSongFromAnySetlist(targetSlId, firstLi.dataset.songId);
     }
+  }
+
+  async function openSongFromAnySetlist(targetSetlistId, songId) {
+    if (targetSetlistId && targetSetlistId !== appState.currentSetlistId && appState.setlists[targetSetlistId]) {
+      const targetSl = appState.setlists[targetSetlistId];
+      if (activeSetlistGroupFilter !== '__all__' && targetSl.group && targetSl.group !== activeSetlistGroupFilter) {
+        activeSetlistGroupFilter = '__all__';
+      }
+      appState.currentSetlistId = targetSetlistId;
+      await saveAppState();
+      renderSetlistSelect();
+    }
+    await openSong(songId);
+  }
+
+  let activeSearchScope = 'current'; // 'current' | 'group' | 'all'
+
+  function setSearchScope(scopeKey) {
+    activeSearchScope = scopeKey || 'current';
+    document.querySelectorAll('#search-scope-pills .filter-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.scope === activeSearchScope);
+    });
+    renderSongList();
   }
 
   function setTypeFilter(filterKey) {
@@ -3046,93 +3128,151 @@ Các Setlist thuộc nhóm này sẽ tự động chuyển về "${fallbackGroup
     renderSongList();
   }
 
+  function normalizeSearchText(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/đ/g, 'd');
+  }
+
+  function getTargetSetlistsForSearch() {
+    ensureSetlistGroupsInitialized();
+    const currentSl = getCurrentSetlist();
+    if (activeSearchScope === 'all') {
+      return Object.values(appState.setlists || {});
+    }
+    if (activeSearchScope === 'group') {
+      const targetGroup = (activeSetlistGroupFilter && activeSetlistGroupFilter !== '__all__')
+        ? activeSetlistGroupFilter
+        : (currentSl ? currentSl.group : '');
+      if (!targetGroup) return Object.values(appState.setlists || {});
+      return Object.values(appState.setlists || {}).filter(s => s.group === targetGroup);
+    }
+    return currentSl ? [currentSl] : [];
+  }
+
   function renderSongList() {
     const list = document.getElementById('song-list');
     const sl = getCurrentSetlist();
     const searchInp = document.getElementById('song-search-input');
-    const query = (searchInp ? searchInp.value : '').trim().toLowerCase();
-    const isFiltering = Boolean(query) || activeTypeFilter !== 'all';
+    const rawQuery = (searchInp ? searchInp.value : '').trim();
+    const query = rawQuery.toLowerCase();
+    const normQuery = normalizeSearchText(rawQuery);
+    const isGlobalScope = activeSearchScope !== 'current';
+    const isFiltering = Boolean(query) || activeTypeFilter !== 'all' || isGlobalScope;
     list.innerHTML = '';
 
+    const targetSetlists = getTargetSetlistsForSearch();
     let visibleCount = 0;
 
-    sl.songs.forEach((song, index) => {
-      const matchesType =
-        activeTypeFilter === 'all' ||
-        (activeTypeFilter === 'pdf' && song.type === 'pdf') ||
-        (activeTypeFilter === 'image' && song.type === 'image') ||
-        (activeTypeFilter === 'chord_txt' && (song.type === 'chord' || song.type === 'txt'));
+    targetSetlists.forEach((targetSl) => {
+      const songsArr = Array.isArray(targetSl.songs) ? targetSl.songs : [];
+      songsArr.forEach((song, index) => {
+        const matchesType =
+          activeTypeFilter === 'all' ||
+          (activeTypeFilter === 'pdf' && song.type === 'pdf') ||
+          (activeTypeFilter === 'image' && song.type === 'image') ||
+          (activeTypeFilter === 'chord_txt' && (song.type === 'chord' || song.type === 'txt'));
 
-      const haystack = [
-        song.title || '',
-        song.chordKey || '',
-        song.chordRhythm || '',
-        song.chordText || '',
-        (song.notes && song.notes.style) || '',
-        (song.notes && song.notes.bank) || '',
-        (song.notes && song.notes.reg) || '',
-        (song.notes && song.notes.memo) || ''
-      ].join(' ').toLowerCase();
+        const haystackRaw = [
+          song.title || '',
+          song.chordKey || '',
+          song.chordRhythm || '',
+          song.chordText || '',
+          (song.notes && song.notes.style) || '',
+          (song.notes && song.notes.bank) || '',
+          (song.notes && song.notes.reg) || '',
+          (song.notes && song.notes.memo) || '',
+          isGlobalScope ? (targetSl.name || '') : '',
+          isGlobalScope ? (targetSl.group || '') : ''
+        ].join(' ');
 
-      const matchesQuery = !query || haystack.includes(query);
-      if (!matchesType || !matchesQuery) return;
-      visibleCount++;
-      const li = document.createElement('li');
-      li.dataset.songId = song.id;
-      li.draggable = true;
-      if (song.id === activeSongId) li.classList.add('active');
+        const matchesQuery = !query ||
+          haystackRaw.toLowerCase().includes(query) ||
+          normalizeSearchText(haystackRaw).includes(normQuery);
 
-      const badgeClass = song.type === 'pdf' ? 'type-pdf' : (song.type === 'image' ? 'type-img' : (song.type === 'txt' ? 'type-txt' : 'type-chord'));
-      const badgeLabel = song.type === 'pdf' ? 'PDF' : (song.type === 'image' ? 'JPG' : (song.type === 'txt' ? 'TXT' : 'HỢP ÂM'));
+        if (!matchesType || !matchesQuery) return;
+        visibleCount++;
 
-      const isChecked = selectedSongIds.has(song.id) ? 'checked' : '';
-      const chkHtml = bulkSelectMode
-        ? `<input type="checkbox" ${isChecked} onclick="event.stopPropagation(); toggleSongSelection('${song.id}')" style="width:16px; height:16px; cursor:pointer;">`
-        : '';
-      const hasSheetBadge = (song.attachedSheet && song.attachedSheet.fileId)
-        ? `<span class="sheet-note-tag" title="Có đính kèm Sheet nốt nhạc">🎼</span>`
-        : ((song.type === 'pdf' || song.type === 'image') && song.chordText && song.chordText.trim()
-          ? `<span class="type-badge type-chord" title="Có kèm Hợp Âm Text đổi tông nhanh">🎸</span>`
-          : '');
-      li.innerHTML = `
-        ${chkHtml}
-        <span class="type-badge ${badgeClass}">${badgeLabel}</span>
-        ${hasSheetBadge}
-        <span class="song-title" title="${song.title}">${index + 1}. ${song.title}</span>
-        ${song.midi ? `<span class="midi-tag">${song.midi}</span>` : ''}
-        <div class="item-controls" onclick="event.stopPropagation()">
-          <button class="icon-btn" style="background:#8e1919; color:#fff;" onclick="openSongOnYouTubeById('${song.id}')" title="Mở YouTube nghe nhạc & bắt điệu">▶ YT</button>
-          <button class="icon-btn" onclick="promptMoveSong('${song.id}')" title="Chuyển sang Song Book khác">⇄</button>
-          <button class="icon-btn" onclick="renameSong('${song.id}')" title="Đổi tên">✎</button>
-          <button class="danger" onclick="deleteSong('${song.id}')" title="Xóa">✕</button>
-        </div>
-      `;
+        const li = document.createElement('li');
+        li.dataset.songId = song.id;
+        li.dataset.setlistId = targetSl.id;
+        li.draggable = !isFiltering;
+        if (song.id === activeSongId && targetSl.id === sl.id) li.classList.add('active');
 
-      li.onclick = () => {
-        if (bulkSelectMode) {
-          toggleSongSelection(song.id);
-        } else {
-          openSong(song.id);
+        const badgeClass = song.type === 'pdf' ? 'type-pdf' : (song.type === 'image' ? 'type-img' : (song.type === 'txt' ? 'type-txt' : 'type-chord'));
+        const badgeLabel = song.type === 'pdf' ? 'PDF' : (song.type === 'image' ? 'JPG' : (song.type === 'txt' ? 'TXT' : 'HỢP ÂM'));
+
+        const isChecked = selectedSongIds.has(song.id) ? 'checked' : '';
+        const chkHtml = (bulkSelectMode && !isGlobalScope)
+          ? `<input type="checkbox" ${isChecked} onclick="event.stopPropagation(); toggleSongSelection('${song.id}')" style="width:16px; height:16px; cursor:pointer;">`
+          : '';
+        const hasSheetBadge = (song.attachedSheet && song.attachedSheet.fileId)
+          ? `<span class="sheet-note-tag" title="Có đính kèm Sheet nốt nhạc">🎼</span>`
+          : ((song.type === 'pdf' || song.type === 'image') && song.chordText && song.chordText.trim()
+            ? `<span class="type-badge type-chord" title="Có kèm Hợp Âm Text đổi tông nhanh">🎸</span>`
+            : '');
+
+        const safeTitle = (song.title || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const safeSlName = (targetSl.name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const safeGrpName = (targetSl.group || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+        const titleHtml = isGlobalScope
+          ? `<div style="flex:1; min-width:0; display:flex; flex-direction:column;">
+               <span class="song-title" title="${safeTitle}">${safeTitle}</span>
+               <span style="font-size:0.7em; color:#ffd54f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📂 ${safeSlName} • ${safeGrpName}</span>
+             </div>`
+          : `<span class="song-title" title="${safeTitle}">${index + 1}. ${safeTitle}</span>`;
+
+        const controlsHtml = isGlobalScope
+          ? `<div class="item-controls" onclick="event.stopPropagation()">
+               <button class="icon-btn" style="background:#b86b00; color:#fff;" onclick="quickAddSongToFavorit('${targetSl.id}', '${song.id}')" title="Bỏ nhanh bài này vào Setlist Favorit cho người hát (không mất bài gốc)">⭐</button>
+               <button class="icon-btn" style="background:#8e1919; color:#fff;" onclick="openSongOnYouTubeFromSetlist('${targetSl.id}', '${song.id}')" title="Mở YouTube nghe nhạc & bắt điệu">▶ YT</button>
+             </div>`
+          : `<div class="item-controls" onclick="event.stopPropagation()">
+               <button class="icon-btn" style="background:#b86b00; color:#fff;" onclick="quickAddSongToFavorit('${targetSl.id}', '${song.id}')" title="Bỏ nhanh bài này vào Setlist Favorit cho người hát">⭐</button>
+               <button class="icon-btn" style="background:#8e1919; color:#fff;" onclick="openSongOnYouTubeById('${song.id}')" title="Mở YouTube nghe nhạc & bắt điệu">▶ YT</button>
+               <button class="icon-btn" onclick="promptMoveSong('${song.id}')" title="Chuyển sang Song Book khác">⇄</button>
+               <button class="icon-btn" onclick="renameSong('${song.id}')" title="Đổi tên">✎</button>
+               <button class="danger" onclick="deleteSong('${song.id}')" title="Xóa">✕</button>
+             </div>`;
+
+        li.innerHTML = `
+          ${chkHtml}
+          <span class="type-badge ${badgeClass}">${badgeLabel}</span>
+          ${hasSheetBadge}
+          ${titleHtml}
+          ${song.midi ? `<span class="midi-tag">${song.midi}</span>` : ''}
+          ${controlsHtml}
+        `;
+
+        li.onclick = () => {
+          if (bulkSelectMode && !isGlobalScope) {
+            toggleSongSelection(song.id);
+          } else {
+            openSongFromAnySetlist(targetSl.id, song.id);
+          }
+        };
+
+        if (!isFiltering) {
+          li.ondragstart = (e) => e.dataTransfer.setData('text/plain', index);
+          li.ondragover = (e) => { e.preventDefault(); li.classList.add('drag-over'); };
+          li.ondragleave = () => li.classList.remove('drag-over');
+          li.ondrop = async (e) => {
+            e.preventDefault();
+            li.classList.remove('drag-over');
+            const fromIdx = parseInt(e.dataTransfer.getData('text/plain'));
+            if (fromIdx === index) return;
+            const [moved] = sl.songs.splice(fromIdx, 1);
+            sl.songs.splice(index, 0, moved);
+            await saveAppState();
+            renderSongList();
+          };
         }
-      };
 
-      // Kéo thả sắp xếp thứ tự (chỉ bật khi không lọc tìm kiếm)
-      li.draggable = !isFiltering;
-      li.ondragstart = (e) => e.dataTransfer.setData('text/plain', index);
-      li.ondragover = (e) => { e.preventDefault(); li.classList.add('drag-over'); };
-      li.ondragleave = () => li.classList.remove('drag-over');
-      li.ondrop = async (e) => {
-        e.preventDefault();
-        li.classList.remove('drag-over');
-        const fromIdx = parseInt(e.dataTransfer.getData('text/plain'));
-        if (fromIdx === index) return;
-        const [moved] = sl.songs.splice(fromIdx, 1);
-        sl.songs.splice(index, 0, moved);
-        await saveAppState();
-        renderSongList();
-      };
-
-      list.appendChild(li);
+        list.appendChild(li);
+      });
     });
 
     const countBadge = document.getElementById('filtered-song-count');
@@ -3143,7 +3283,20 @@ Các Setlist thuộc nhóm này sẽ tự động chuyển về "${fallbackGroup
       emptyLi.style.cursor = 'default';
       emptyLi.style.color = '#aaa';
       emptyLi.style.justifyContent = 'center';
-      emptyLi.textContent = sl.songs.length === 0 ? 'Setlist chưa có bài nào.' : 'Không tìm thấy bài phù hợp với bộ lọc.';
+      emptyLi.style.flexDirection = 'column';
+      emptyLi.style.gap = '6px';
+      emptyLi.style.textAlign = 'center';
+
+      if (activeSearchScope === 'current' && rawQuery) {
+        emptyLi.innerHTML = `
+          <span>Không thấy "<b>${rawQuery.replace(/</g, '&lt;')}</b>" trong Setlist này.</span>
+          <button type="button" class="web-btn" style="font-size:0.8em; padding:4px 10px;" onclick="setSearchScope('all')">🌐 Tìm trong Tất cả Nhóm & Setlist</button>
+        `;
+      } else {
+        emptyLi.textContent = sl.songs.length === 0 && activeSearchScope === 'current'
+          ? 'Setlist chưa có bài nào.'
+          : 'Không tìm thấy bài phù hợp với bộ lọc.';
+      }
       list.appendChild(emptyLi);
     }
   }
@@ -3328,17 +3481,44 @@ Các Setlist thuộc nhóm này sẽ tự động chuyển về "${fallbackGroup
     });
   }
 
+  function extractBalancedJsonObject(rawStr) {
+    let start = -1;
+    let depth = 0;
+    let inStr = false;
+    let esc = false;
+    for (let i = 0; i < rawStr.length; i++) {
+      const ch = rawStr.charAt(i);
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+      } else {
+        if (ch === '"') inStr = true;
+        else if (ch === '{') {
+          if (start === -1) start = i;
+          depth++;
+        } else if (ch === '}') {
+          depth--;
+          if (depth === 0 && start !== -1) {
+            return rawStr.slice(start, i + 1);
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   async function importBackupFileLowMemory(file, onProgress) {
     const fileSize = file.size;
-    // Đọc phần đầu tối đa 256 KB để tìm vị trí bắt đầu của object "files"
-    const headLimit = Math.min(fileSize, 262144);
+    // Đọc phần đầu tối đa 512 KB để tìm vị trí bắt đầu của object "files"
+    const headLimit = Math.min(fileSize, 524288);
     let headText = await readFileChunkText(file, 0, headLimit);
     let filesKeyPos = headText.indexOf('"files"');
     let filesKeyAbsPos = filesKeyPos !== -1 ? filesKeyPos : -1;
 
-    // Nếu phần appState dài hơn 256 KB, quét từng đoạn 256 KB để tìm '"files"'
+    // Nếu phần appState dài hơn 512 KB, quét từng đoạn 512 KB để tìm '"files"'
     let scanOffset = 0;
-    const scanStep = 262144;
+    const scanStep = 524288;
     while (filesKeyAbsPos === -1 && scanOffset < fileSize) {
       const overlap = Math.min(scanOffset, 32);
       const chunkStart = Math.max(0, scanOffset - overlap);
@@ -3363,42 +3543,69 @@ Các Setlist thuộc nhóm này sẽ tự động chuyển về "${fallbackGroup
       return { appState: fullObj.appState, filesMap: fullObj.files || {} };
     }
 
-    // Phân tích appState từ phần trước '"files"'
+    // Phân tích appState từ phần trước '"files"' (tìm chính xác object JSON cân bằng dấu ngoặc)
     let statePart = await readFileChunkText(file, 0, filesKeyAbsPos);
-    statePart = statePart.trim();
-    if (statePart.startsWith('{"appState":')) {
-      let body = statePart.slice('{"appState":'.length).trim();
-      if (body.endsWith(',')) body = body.slice(0, -1).trim();
-      const headerState = JSON.parse(body);
-      if (!headerState || !headerState.setlists) {
-        throw new Error('File không hợp lệ (thiếu appState)');
-      }
+    const appStateKeyIdx = statePart.indexOf('"appState"');
+    let searchSlice = appStateKeyIdx !== -1 ? statePart.slice(appStateKeyIdx + 10) : statePart;
+    let balancedJson = extractBalancedJsonObject(searchSlice);
 
-      // Tìm dấu '{' mở đầu object "files"
-      const afterKeyText = await readFileChunkText(file, filesKeyAbsPos + 7, Math.min(fileSize, filesKeyAbsPos + 128));
-      const braceRel = afterKeyText.indexOf('{');
-      if (braceRel === -1) {
-        return { appState: headerState, filesMap: null, streamFile: null, streamStart: 0 };
-      }
-      const streamStart = filesKeyAbsPos + 7 + braceRel + 1;
-      return {
-        appState: headerState,
-        filesMap: null,
-        streamFile: file,
-        streamStart
-      };
+    // Nếu phần appState trước '"files"' chưa đóng hết ngoặc (ví dụ do ký tự đặc biệt/độ dài), mở rộng tìm tới 4 MB đầu file
+    if (!balancedJson) {
+      const wideLimit = Math.min(fileSize, 4 * 1024 * 1024);
+      const widePart = await readFileChunkText(file, 0, wideLimit);
+      const wideKeyIdx = widePart.indexOf('"appState"');
+      const wideSlice = wideKeyIdx !== -1 ? widePart.slice(wideKeyIdx + 10) : widePart;
+      balancedJson = extractBalancedJsonObject(wideSlice);
     }
 
-    // Fallback nếu cấu trúc JSON hơi khác
-    if (statePart.endsWith(',')) statePart = statePart.slice(0, -1);
-    if (!statePart.endsWith('}')) statePart = statePart + '}';
-    const headerObj = JSON.parse(statePart);
-    if (!headerObj || !headerObj.appState) throw new Error('File không hợp lệ');
-    const afterKeyText = await readFileChunkText(file, filesKeyAbsPos + 7, Math.min(fileSize, filesKeyAbsPos + 128));
+    // Fallback: thử parse trực tiếp phần đầu trước '"files"' nếu đã có dạng {"appState":{...},
+    if (!balancedJson) {
+      let trimmed = statePart.trim();
+      if (trimmed.startsWith('{"appState":')) {
+        let body = trimmed.slice('{"appState":'.length).trim();
+        if (body.endsWith(',')) body = body.slice(0, -1).trim();
+        if (!body.endsWith('}') && body.includes('"setlists"')) {
+          // Thử đóng các dấu ngoặc còn thiếu ở cuối appState
+          let openBraces = 0, openBrackets = 0, inS = false, es = false;
+          for (let i = 0; i < body.length; i++) {
+            const c = body.charAt(i);
+            if (inS) { if (es) es = false; else if (c === '\\') es = true; else if (c === '"') inS = false; }
+            else {
+              if (c === '"') inS = true;
+              else if (c === '{') openBraces++;
+              else if (c === '}') openBraces--;
+              else if (c === '[') openBrackets++;
+              else if (c === ']') openBrackets--;
+            }
+          }
+          if (!inS && openBraces >= 0 && openBrackets >= 0) {
+            body = body + ']'.repeat(openBrackets) + '}'.repeat(openBraces);
+          }
+        }
+        try {
+          JSON.parse(body);
+          balancedJson = body;
+        } catch (_) {}
+      }
+    }
+
+    if (!balancedJson) {
+      throw new Error('Phần appState trong file sao lưu không hoàn chỉnh hoặc bị cắt cụt (kích thước file: ' + (fileSize / 1024).toFixed(1) + ' KB).');
+    }
+
+    const headerState = JSON.parse(balancedJson);
+    if (!headerState || !headerState.setlists) {
+      throw new Error('File không hợp lệ (thiếu appState)');
+    }
+
+    const afterKeyText = await readFileChunkText(file, filesKeyAbsPos + 7, Math.min(fileSize, filesKeyAbsPos + 256));
     const braceRel = afterKeyText.indexOf('{');
-    const streamStart = braceRel !== -1 ? (filesKeyAbsPos + 7 + braceRel + 1) : fileSize;
+    if (braceRel === -1) {
+      return { appState: headerState, filesMap: null, streamFile: null, streamStart: 0 };
+    }
+    const streamStart = filesKeyAbsPos + 7 + braceRel + 1;
     return {
-      appState: headerObj.appState,
+      appState: headerState,
       filesMap: null,
       streamFile: file,
       streamStart
@@ -4134,10 +4341,10 @@ Các Setlist thuộc nhóm này sẽ tự động chuyển về "${fallbackGroup
 
     <div id="gm-status" style="font-size:0.82em; color:#81c784; min-height:18px; font-weight:600;"></div>
 
-    <details style="background:#161616; border:1px solid #2e2e2e; border-radius:6px; padding:8px;">
-      <summary style="cursor:pointer; font-size:0.83em; color:#bbb; font-weight:600;">⚙️ Quản lý danh sách Nhóm (Đổi tên / Xóa nhóm)</summary>
+    <div style="background:#161616; border:1px solid #2e2e2e; border-radius:6px; padding:8px;">
+      <div style="font-size:0.83em; color:#ffd54f; font-weight:600;">⚙️ Danh sách Nhóm (Sửa tên / Xóa nhóm)</div>
       <div id="gm-groups-manage-list" style="margin-top:8px; max-height:150px; overflow-y:auto; display:flex; flex-direction:column; gap:5px;"></div>
-    </details>
+    </div>
 
     <div class="row-btns" style="justify-content:flex-end;">
       <button type="button" class="secondary" onclick="closeSetlistGroupManagerModal()">Đóng</button>
@@ -4267,6 +4474,421 @@ Setlist gốc trên máy bạn vẫn giữ nguyên.`);
     } catch (err) {
       if (statusEl) statusEl.textContent = `❌ Lỗi: ${err.message || err}`;
       alert('Lỗi khi đẩy Setlist lên phòng chia sẻ: ' + (err.message || err));
+    }
+  }
+</script>
+
+<!-- MODAL LỰA BÀI HÁT CÓ SẴN ĐỂ BỎ VÀO FAVORIT CHO NGƯỜI HÁT -->
+<div id="singer-favorit-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:120; align-items:center; justify-content:center; padding:12px;">
+  <div class="modal-box" style="max-width:760px; max-height:92vh; overflow-y:auto; border-color:#ffa726;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <h3 style="margin:0; color:#ffd54f;">⭐ Lựa bài có sẵn bỏ vào Favorit cho người hát</h3>
+      <button type="button" class="danger" onclick="closeSingerFavoritPickerModal()">✕</button>
+    </div>
+
+    <!-- Bước 1: Chọn hoặc tạo Setlist Favorit cho ca sĩ / người hát -->
+    <div style="background:#231d12; border:1px solid #8d6e32; border-radius:7px; padding:10px; display:flex; flex-direction:column; gap:7px;">
+      <div style="font-size:0.84em; color:#ffd54f; font-weight:700;">1. Chọn Setlist Favorit đích (hoặc tạo riêng theo tên người hát):</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <select id="fav-target-setlist-select" style="flex:1; min-width:210px; padding:8px; font-size:0.9em; background:#121212; color:#ffd54f; border:1px solid #ffa726; border-radius:6px;" onchange="renderSingerFavoritPickerList()"></select>
+        <input type="text" id="fav-new-singer-name" placeholder="Tên người hát / Setlist mới (vd: Favorit Anh Tuấn)..." style="flex:1; min-width:190px; padding:7px 9px; font-size:0.86em; background:#121212; color:#fff; border:1px solid #555; border-radius:6px;">
+        <button type="button" class="web-btn" style="background:#b86b00;" onclick="createNewSingerFavoritSetlist()">+ Tạo Favorit mới</button>
+      </div>
+    </div>
+
+    <!-- Bước 2: Tìm kiếm & lọc bài có sẵn trong toàn bộ kho -->
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <span style="font-size:0.84em; color:#90caf9; font-weight:600;">2. Tìm & tích chọn các bài người hát muốn hát (<span id="fav-picker-match-count">0</span> bài):</span>
+        <div style="display:flex; gap:5px;">
+          <button type="button" class="secondary" style="padding:3px 8px; font-size:0.78em;" onclick="favToggleSelectAllVisible(true)">Chọn tất cả đang lọc</button>
+          <button type="button" class="secondary" style="padding:3px 8px; font-size:0.78em;" onclick="favToggleSelectAllVisible(false)">Bỏ chọn</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <input type="text" id="fav-search-input" placeholder="Gõ tên bài hát, điệu (Bolero, Rumba...), hoặc tông..." oninput="renderSingerFavoritPickerList()" style="flex:2; min-width:200px; padding:8px 10px; font-size:0.92em; background:#121212; color:#fff; border:1px solid #444; border-radius:6px;">
+        <select id="fav-source-filter" onchange="renderSingerFavoritPickerList()" style="flex:1; min-width:165px; padding:8px; font-size:0.84em; background:#121212; color:#fff; border:1px solid #444; border-radius:6px;">
+          <option value="__all__">🌐 Tất cả Nhóm & Setlist</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Danh sách bài có sẵn để tích chọn -->
+    <div id="fav-songs-checklist" style="max-height:300px; overflow-y:auto; background:#141414; border:1px solid #333; border-radius:6px; padding:8px; display:flex; flex-direction:column; gap:5px;"></div>
+
+    <div id="fav-picker-status" style="font-size:0.82em; color:#81c784; min-height:18px; font-weight:600;"></div>
+
+    <div class="row-btns" style="flex-wrap:wrap;">
+      <button type="button" class="secondary" onclick="closeSingerFavoritPickerModal()">Đóng</button>
+      <button type="button" class="web-btn" style="background:#b86b00; flex:2;" onclick="applySelectedSongsToSingerFavorit(false)">⭐ Thêm <span id="fav-selected-count">0</span> bài vào Favorit</button>
+      <button type="button" class="web-btn" style="flex:2;" onclick="applySelectedSongsToSingerFavorit(true)">🎤 Thêm & Mở ngay Setlist Favorit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ================= LỰA BÀI CÓ SẴN BỎ VÀO FAVORIT CHO NGƯỜI HÁT =================
+  const FAVORIT_GROUP_NAME = '🎤 Bản Favorit Cho Người Hát';
+  let favSelectedSongKeys = new Set(); // lưu dạng "setlistId::songId"
+
+  function ensureDefaultSingerFavoritSetlist() {
+    ensureSetlistGroupsInitialized();
+    if (!appState.setlistGroups.includes(FAVORIT_GROUP_NAME)) {
+      appState.setlistGroups.push(FAVORIT_GROUP_NAME);
+    }
+    const allLists = Object.values(appState.setlists || {});
+    let favLists = allLists.filter(s =>
+      s.group === FAVORIT_GROUP_NAME ||
+      (s.name || '').toLowerCase().includes('favorit')
+    );
+    if (favLists.length === 0) {
+      const newId = 'sl_fav_' + Date.now();
+      const newSl = {
+        id: newId,
+        name: '🎤 Favorit Người Hát',
+        group: FAVORIT_GROUP_NAME,
+        songs: []
+      };
+      appState.setlists[newId] = newSl;
+      favLists = [newSl];
+    }
+    return favLists;
+  }
+
+  function cloneSongEntryForFavorit(song, sourceSlName) {
+    const cloned = JSON.parse(JSON.stringify(song));
+    cloned.id = 'song_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    cloned.midi = null; // Tránh trùng mã MIDI với bài gốc
+    cloned.notes = cloned.notes || { style: '', bank: '', reg: '', tempo: '', memo: '' };
+    if (!cloned.notes.bank && sourceSlName) {
+      cloned.notes.bank = sourceSlName;
+    }
+    return cloned;
+  }
+
+  function isDuplicateSongInSetlist(targetSl, candidateSong) {
+    if (!targetSl || !Array.isArray(targetSl.songs)) return false;
+    const normTitle = normalizeSearchText(candidateSong.title || '').trim();
+    return targetSl.songs.some(s =>
+      (candidateSong.fileId && s.fileId === candidateSong.fileId) ||
+      (normTitle && normalizeSearchText(s.title || '').trim() === normTitle && s.type === candidateSong.type)
+    );
+  }
+
+  async function quickAddSongToFavorit(sourceSetlistId, songId) {
+    const sourceSl = appState.setlists[sourceSetlistId] || getCurrentSetlist();
+    if (!sourceSl) return;
+    const song = (sourceSl.songs || []).find(s => s.id === songId);
+    if (!song) return;
+
+    const favLists = ensureDefaultSingerFavoritSetlist();
+    // Ưu tiên Setlist Favorit đang chọn nếu user đang ở trong nhóm Favorit, ngược lại lấy Setlist Favorit đầu tiên
+    const curSl = getCurrentSetlist();
+    const targetFavSl = (curSl && (curSl.group === FAVORIT_GROUP_NAME || (curSl.name || '').toLowerCase().includes('favorit')))
+      ? curSl
+      : favLists[0];
+
+    if (isDuplicateSongInSetlist(targetFavSl, song)) {
+      alert(`Bài "${song.title}" đã có sẵn trong "${targetFavSl.name}".`);
+      return;
+    }
+
+    const cloned = cloneSongEntryForFavorit(song, sourceSl.name);
+    targetFavSl.songs.push(cloned);
+    await saveAppState();
+    renderSetlistSelect();
+    alert(`⭐ Đã bỏ bài "${song.title}" vào "${targetFavSl.name}" (${targetFavSl.songs.length} bài).`);
+  }
+
+  async function quickAddActiveSongToFavorit() {
+    if (!activeSongId) {
+      openSingerFavoritPickerModal();
+      return;
+    }
+    await quickAddSongToFavorit(appState.currentSetlistId, activeSongId);
+  }
+
+  function openSingerFavoritPickerModal() {
+    const modal = document.getElementById('singer-favorit-modal');
+    if (!modal) return;
+
+    favSelectedSongKeys.clear();
+    const favLists = ensureDefaultSingerFavoritSetlist();
+    const allLists = Object.values(appState.setlists || {});
+
+    // Điền dropdown Setlist Favorit đích
+    const targetSel = document.getElementById('fav-target-setlist-select');
+    if (targetSel) {
+      targetSel.innerHTML = '';
+      // Đưa các Setlist nhóm Favorit lên đầu, sau đó tới các Setlist khác
+      const orderedLists = [
+        ...favLists,
+        ...allLists.filter(s => !favLists.some(f => f.id === s.id))
+      ];
+      orderedLists.forEach(sl => {
+        const opt = document.createElement('option');
+        opt.value = sl.id;
+        opt.textContent = `${sl.name} (${(sl.songs || []).length} bài) — ${sl.group || ''}`;
+        targetSel.appendChild(opt);
+      });
+      if (favLists[0]) targetSel.value = favLists[0].id;
+    }
+
+    // Điền dropdown bộ lọc nguồn (Tất cả / từng Nhóm / từng Setlist)
+    const srcFilter = document.getElementById('fav-source-filter');
+    if (srcFilter) {
+      srcFilter.innerHTML = '<option value="__all__">🌐 Tất cả Nhóm & Setlist</option>';
+      (appState.setlistGroups || []).forEach(grp => {
+        const opt = document.createElement('option');
+        opt.value = 'grp::' + grp;
+        opt.textContent = `🗂 Nhóm: ${grp}`;
+        srcFilter.appendChild(opt);
+      });
+      allLists.forEach(sl => {
+        const opt = document.createElement('option');
+        opt.value = 'sl::' + sl.id;
+        opt.textContent = `📂 Setlist: ${sl.name}`;
+        srcFilter.appendChild(opt);
+      });
+    }
+
+    const searchInp = document.getElementById('fav-search-input');
+    if (searchInp) searchInp.value = '';
+    const statusEl = document.getElementById('fav-picker-status');
+    if (statusEl) statusEl.textContent = '';
+
+    renderSingerFavoritPickerList();
+    modal.style.display = 'flex';
+    if (searchInp) setTimeout(() => searchInp.focus(), 60);
+  }
+
+  function closeSingerFavoritPickerModal() {
+    const modal = document.getElementById('singer-favorit-modal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  async function createNewSingerFavoritSetlist() {
+    const inp = document.getElementById('fav-new-singer-name');
+    const statusEl = document.getElementById('fav-picker-status');
+    const rawName = inp ? inp.value.trim() : '';
+    if (!rawName) {
+      if (statusEl) {
+        statusEl.style.color = '#ffb74d';
+        statusEl.textContent = '⚠️ Hãy nhập tên người hát hoặc tên Setlist Favorit mới (vd: Favorit Chị Lan).';
+      }
+      return;
+    }
+
+    ensureDefaultSingerFavoritSetlist();
+    const finalName = rawName.toLowerCase().includes('favorit') ? rawName : `🎤 Favorit - ${rawName}`;
+    const newId = 'sl_fav_' + Date.now();
+    appState.setlists[newId] = {
+      id: newId,
+      name: finalName,
+      group: FAVORIT_GROUP_NAME,
+      songs: []
+    };
+
+    if (inp) inp.value = '';
+    await saveAppState();
+    renderSetlistSelect();
+
+    const targetSel = document.getElementById('fav-target-setlist-select');
+    if (targetSel) {
+      const opt = document.createElement('option');
+      opt.value = newId;
+      opt.textContent = `${finalName} (0 bài) — ${FAVORIT_GROUP_NAME}`;
+      targetSel.insertBefore(opt, targetSel.firstChild);
+      targetSel.value = newId;
+    }
+
+    renderSingerFavoritPickerList();
+    if (statusEl) {
+      statusEl.style.color = '#81c784';
+      statusEl.textContent = `✅ Đã tạo "${finalName}". Hãy tích chọn các bài bên dưới để thêm vào.`;
+    }
+  }
+
+  function getFilteredCandidateSongsForFavorit() {
+    const searchInp = document.getElementById('fav-search-input');
+    const srcFilter = document.getElementById('fav-source-filter');
+    const targetSel = document.getElementById('fav-target-setlist-select');
+
+    const rawQ = (searchInp ? searchInp.value : '').trim();
+    const qLower = rawQ.toLowerCase();
+    const qNorm = normalizeSearchText(rawQ);
+    const filterVal = srcFilter ? srcFilter.value : '__all__';
+    const targetSlId = targetSel ? targetSel.value : '';
+
+    let sourceLists = Object.values(appState.setlists || {});
+    if (filterVal.startsWith('grp::')) {
+      const grpName = filterVal.slice(5);
+      sourceLists = sourceLists.filter(s => s.group === grpName);
+    } else if (filterVal.startsWith('sl::')) {
+      const slId = filterVal.slice(4);
+      sourceLists = sourceLists.filter(s => s.id === slId);
+    }
+
+    const candidates = [];
+    sourceLists.forEach(sl => {
+      // Không liệt kê chính Setlist Favorit đích khi xem "Tất cả" để tránh rối mắt
+      if (filterVal === '__all__' && sl.id === targetSlId) return;
+      (sl.songs || []).forEach(song => {
+        const haystack = [
+          song.title || '',
+          song.chordKey || '',
+          song.chordRhythm || '',
+          (song.notes && song.notes.style) || '',
+          (song.notes && song.notes.bank) || '',
+          sl.name || '',
+          sl.group || ''
+        ].join(' ');
+
+        const matches = !rawQ ||
+          haystack.toLowerCase().includes(qLower) ||
+          normalizeSearchText(haystack).includes(qNorm);
+
+        if (matches) {
+          candidates.push({
+            key: `${sl.id}::${song.id}`,
+            setlist: sl,
+            song: song
+          });
+        }
+      });
+    });
+
+    return candidates;
+  }
+
+  function renderSingerFavoritPickerList() {
+    const container = document.getElementById('fav-songs-checklist');
+    const countBadge = document.getElementById('fav-picker-match-count');
+    const selCountEl = document.getElementById('fav-selected-count');
+    const targetSel = document.getElementById('fav-target-setlist-select');
+    if (!container) return;
+
+    const targetSl = targetSel ? appState.setlists[targetSel.value] : null;
+    const candidates = getFilteredCandidateSongsForFavorit();
+
+    if (countBadge) countBadge.textContent = String(candidates.length);
+    if (selCountEl) selCountEl.textContent = String(favSelectedSongKeys.size);
+
+    if (candidates.length === 0) {
+      container.innerHTML = '<div style="color:#888; text-align:center; padding:18px;">Không tìm thấy bài hát phù hợp trong kho.</div>';
+      return;
+    }
+
+    container.innerHTML = candidates.map(item => {
+      const { key, setlist, song } = item;
+      const isChecked = favSelectedSongKeys.has(key);
+      const alreadyInTarget = isDuplicateSongInSetlist(targetSl, song);
+      const badgeClass = song.type === 'pdf' ? 'type-pdf' : (song.type === 'image' ? 'type-img' : (song.type === 'txt' ? 'type-txt' : 'type-chord'));
+      const badgeLabel = song.type === 'pdf' ? 'PDF' : (song.type === 'image' ? 'JPG' : (song.type === 'txt' ? 'TXT' : 'HỢP ÂM'));
+      const safeTitle = escapeGroupHtml(song.title || 'Bài hát');
+      const safeMeta = escapeGroupHtml(`${setlist.name} • ${setlist.group || ''}`);
+      const styleInfo = (song.notes && song.notes.style) || song.chordRhythm || '';
+      const keyInfo = song.chordKey || '';
+
+      return `
+        <label style="display:flex; align-items:center; gap:8px; padding:7px 9px; background:${isChecked ? '#2a2212' : '#1d1d1d'}; border:1px solid ${isChecked ? '#ffa726' : '#303030'}; border-radius:6px; cursor:pointer; font-size:0.86em;">
+          <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="onToggleFavCandidate('${escapeGroupHtml(key)}', this.checked)" style="width:17px; height:17px; cursor:pointer;">
+          <span class="type-badge ${badgeClass}">${badgeLabel}</span>
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              ${safeTitle}
+              ${alreadyInTarget ? '<span style="color:#81c784; font-size:0.78em; margin-left:4px;">✔ Đã có trong Favorit</span>' : ''}
+            </div>
+            <div style="font-size:0.76em; color:#bbb; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              📂 ${safeMeta}
+              ${styleInfo ? ` • 🥁 ${escapeGroupHtml(styleInfo)}` : ''}
+              ${keyInfo ? ` • 🎵 Tông ${escapeGroupHtml(keyInfo)}` : ''}
+            </div>
+          </div>
+        </label>
+      `;
+    }).join('');
+  }
+
+  function onToggleFavCandidate(key, checked) {
+    if (checked) favSelectedSongKeys.add(key);
+    else favSelectedSongKeys.delete(key);
+    renderSingerFavoritPickerList();
+  }
+
+  function favToggleSelectAllVisible(selectAll) {
+    const candidates = getFilteredCandidateSongsForFavorit();
+    candidates.forEach(item => {
+      if (selectAll) favSelectedSongKeys.add(item.key);
+      else favSelectedSongKeys.delete(item.key);
+    });
+    renderSingerFavoritPickerList();
+  }
+
+  async function applySelectedSongsToSingerFavorit(openAfterAdd = false) {
+    const targetSel = document.getElementById('fav-target-setlist-select');
+    const statusEl = document.getElementById('fav-picker-status');
+    const targetSl = targetSel ? appState.setlists[targetSel.value] : null;
+
+    if (!targetSl) {
+      alert('Vui lòng chọn Setlist Favorit đích.');
+      return;
+    }
+
+    if (favSelectedSongKeys.size === 0) {
+      if (statusEl) {
+        statusEl.style.color = '#ffb74d';
+        statusEl.textContent = '⚠️ Hãy tích chọn ít nhất 1 bài hát trong danh sách.';
+      }
+      return;
+    }
+
+    let addedCount = 0;
+    let skippedDupCount = 0;
+    let firstAddedSongId = null;
+
+    favSelectedSongKeys.forEach(key => {
+      const sepIdx = key.indexOf('::');
+      if (sepIdx === -1) return;
+      const srcSlId = key.slice(0, sepIdx);
+      const songId = key.slice(sepIdx + 2);
+      const srcSl = appState.setlists[srcSlId];
+      if (!srcSl) return;
+      const origSong = (srcSl.songs || []).find(s => s.id === songId);
+      if (!origSong) return;
+
+      if (isDuplicateSongInSetlist(targetSl, origSong)) {
+        skippedDupCount++;
+        return;
+      }
+
+      const cloned = cloneSongEntryForFavorit(origSong, srcSl.name);
+      targetSl.songs.push(cloned);
+      if (!firstAddedSongId) firstAddedSongId = cloned.id;
+      addedCount++;
+    });
+
+    favSelectedSongKeys.clear();
+    await saveAppState();
+    renderSetlistSelect();
+    renderSingerFavoritPickerList();
+
+    if (openAfterAdd) {
+      activeSetlistGroupFilter = targetSl.group || '__all__';
+      appState.currentSetlistId = targetSl.id;
+      await saveAppState();
+      renderSetlistSelect();
+      renderSongList();
+      closeSingerFavoritPickerModal();
+      const songToOpen = firstAddedSongId || (targetSl.songs[0] && targetSl.songs[0].id);
+      if (songToOpen) await openSong(songToOpen);
+      return;
+    }
+
+    if (statusEl) {
+      statusEl.style.color = '#81c784';
+      statusEl.textContent = `✅ Đã thêm ${addedCount} bài vào "${targetSl.name}"${skippedDupCount > 0 ? ` (bỏ qua ${skippedDupCount} bài trùng)` : ''}.`;
     }
   }
 </script>
