@@ -983,8 +983,55 @@
         let ytApiPlayer = null;
         let isYtApiReady = false;
         let tvWindowRef = null;
+        let tvActive = false;
         let autoNextGuard = false;
         const tvChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('karaoke_dhta_tv_channel') : null;
+
+        function isTvScreenActive() {
+            if (tvWindowRef && tvWindowRef.closed) {
+                tvActive = false;
+                tvWindowRef = null;
+            }
+            return Boolean(tvActive || (tvWindowRef && !tvWindowRef.closed));
+        }
+        window.isTvScreenActive = isTvScreenActive;
+
+        function handleTvMessage(data) {
+            if (!data || !data.action) return;
+            if (data.action === 'tv_ended') {
+                handleAutoAdvanceNext();
+            } else if (data.action === 'tv_hello' || data.action === 'tv_playing') {
+                tvActive = true;
+                teardownYouTubePlayers();
+                updateTvMuteBanner(true);
+            } else if (data.action === 'tv_closed') {
+                tvActive = false;
+                tvWindowRef = null;
+                updateTvMuteBanner(false);
+            }
+        }
+
+        function updateTvMuteBanner(activeOnTv) {
+            const label = document.getElementById('playback-status-label');
+            const singerSub = document.getElementById('current-song-singer');
+            if (!label) return;
+            if (activeOnTv && !state.isStopped) {
+                label.textContent = 'Đang Phát Trên TV (Tắt Tiếng Máy Điều Khiển)';
+                label.className = 'text-[10px] uppercase tracking-wider font-bold text-emerald-400';
+            } else if (!state.isStopped) {
+                label.textContent = 'Đang Phát';
+                label.className = 'text-[10px] uppercase tracking-wider font-bold text-neon-cyan';
+            }
+            if (singerSub && activeOnTv && !state.isStopped) {
+                if (!singerSub.dataset.origText) {
+                    singerSub.dataset.origText = singerSub.textContent;
+                }
+                singerSub.textContent = 'Âm thanh & hình đang chạy trên Màn Hình TV để tránh vọng 2 tiếng';
+            } else if (singerSub && singerSub.dataset.origText) {
+                singerSub.textContent = singerSub.dataset.origText;
+                delete singerSub.dataset.origText;
+            }
+        }
 
         function sendTvCommand(payload) {
             const cmd = { ...payload, ts: Date.now() };
@@ -1002,13 +1049,9 @@
         }
 
         if (tvChannel) {
-            tvChannel.onmessage = (e) => {
-                if (e.data && e.data.action === 'tv_ended') handleAutoAdvanceNext();
-            };
+            tvChannel.onmessage = (e) => handleTvMessage(e.data);
         }
-        window.addEventListener('message', (e) => {
-            if (e.data && e.data.action === 'tv_ended') handleAutoAdvanceNext();
-        });
+        window.addEventListener('message', (e) => handleTvMessage(e.data));
 
         function handleAutoAdvanceNext() {
             if (autoNextGuard || state.isStopped) return;
@@ -1475,10 +1518,21 @@
                 }
                 window.applyTvCommand = applyTvCommand;
 
-                if ('BroadcastChannel' in window) {
-                    const ch = new BroadcastChannel('karaoke_dhta_tv_channel');
-                    ch.onmessage = (e) => applyTvCommand(e.data);
+                const tvCh = ('BroadcastChannel' in window) ? new BroadcastChannel('karaoke_dhta_tv_channel') : null;
+                function notifyControl(action) {
+                    const msg = { action, ts: Date.now() };
+                    if (tvCh) {
+                        try { tvCh.postMessage(msg); } catch (err) {}
+                    }
+                    if (window.opener && !window.opener.closed) {
+                        try { window.opener.postMessage(msg, '*'); } catch (err) {}
+                    }
                 }
+                if (tvCh) {
+                    tvCh.onmessage = (e) => applyTvCommand(e.data);
+                }
+                notifyControl('tv_hello');
+                window.addEventListener('beforeunload', () => notifyControl('tv_closed'));
                 window.addEventListener('storage', (e) => {
                     if (e.key === 'karaoke_dhta_tv_cmd' && e.newValue) {
                         try { applyTvCommand(JSON.parse(e.newValue)); } catch (err) {}
@@ -1710,6 +1764,19 @@
 
             if (directLink) directLink.href = `https://www.youtube.com/watch?v=${videoId}`;
 
+            if (isTvScreenActive()) {
+                if (directIframe) {
+                    directIframe.classList.add('hidden');
+                    directIframe.src = 'about:blank';
+                }
+                if (apiDiv) apiDiv.classList.add('hidden');
+                updateTvMuteBanner(true);
+                syncTvWindow(videoId);
+                return;
+            }
+
+            updateTvMuteBanner(false);
+
             if (state.ytServer === '3' && isYtApiReady) {
                 if (directIframe) {
                     directIframe.classList.add('hidden');
@@ -1735,9 +1802,15 @@
 
             if (tvWindowRef && !tvWindowRef.closed) {
                 tvWindowRef.focus();
-                if (state.isStopped) sendTvCommand({ action: 'stop' });
-                else sendTvCommand({ action: 'play', videoId, title });
-                showToast('Đã đồng bộ sang cửa sổ Màn Hình TV!', 'success');
+                tvActive = true;
+                teardownYouTubePlayers();
+                if (state.isStopped) {
+                    sendTvCommand({ action: 'stop' });
+                } else {
+                    sendTvCommand({ action: 'play', videoId, title });
+                    updateTvMuteBanner(true);
+                }
+                showToast('Đã đồng bộ sang TV & tắt tiếng trên màn hình điều khiển!', 'success');
                 return;
             }
 
@@ -1754,7 +1827,10 @@
                 return;
             }
 
-            showToast('Đã mở Màn Hình TV! Chọn bài ở tab chính sẽ tự phát sang tab TV.', 'success');
+            tvActive = true;
+            teardownYouTubePlayers();
+            updateTvMuteBanner(!state.isStopped);
+            showToast('Đã mở Màn Hình TV! Nhạc chỉ phát trên TV, màn hình điều khiển đã ngừng chạy.', 'success');
         }
         window.openTvScreen = openTvScreen;
 
