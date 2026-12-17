@@ -10,6 +10,13 @@
     <link rel="apple-touch-icon" href="https://placehold.co/180x180/1a1a28/ec4899?text=DHTA">
     <title>KARAOKE DUY HINH THANH ANH - List Nhạc YouTube</title>
     <script src="https://cdn.tailwindcss.com"></script>
+        <link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin>
+    <link rel="preconnect" href="https://www.youtube.com" crossorigin>
+    <link rel="preconnect" href="https://i.ytimg.com" crossorigin>
+    <link rel="preconnect" href="https://s.ytimg.com" crossorigin>
+    <link rel="dns-prefetch" href="https://www.youtube-nocookie.com">
+    <link rel="dns-prefetch" href="https://www.youtube.com">
+    <link rel="dns-prefetch" href="https://i.ytimg.com">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1473,12 +1480,13 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            // BƯỚC 2: KHỞI CHẠY GIAO DIỆN RIÊNG CHO CỬA SỔ MÀN HÌNH TV (?tv=1)
+            // BƯỚC 2: KHỞI CHẠY GIAO DIỆN RIÊNG CHO CỬA SỔ MÀN HÌNH TV (?tv=1) - TỐI ƯU TỐC ĐỘ CHUYỂN BÀI
             const urlParamsCheck = new URLSearchParams(window.location.search || '');
             if (urlParamsCheck.get('tv') === '1') {
                 const initVid = urlParamsCheck.get('v') || '';
                 const initTitle = urlParamsCheck.get('t') || 'Đang chờ chọn bài hát...';
-                const currentOrigin = encodeURIComponent(window.location.origin);
+                const hasOrigin = (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.origin && window.location.origin !== 'null';
+                const currentOrigin = hasOrigin ? encodeURIComponent(window.location.origin) : '';
 
                 document.title = 'Màn Hình TV - KARAOKE DUY HINH THANH ANH';
                 document.body.className = 'bg-black text-white m-0 p-0 overflow-hidden flex flex-col h-screen';
@@ -1487,33 +1495,103 @@
                         <span style="font-weight:800;color:#c084fc;white-space:nowrap;">KARAOKE DUY HINH THANH ANH • TV</span>
                         <span id="tv-song-title" style="color:#38bdf8;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(initTitle)}</span>
                     </div>
-                    <div style="flex:1;position:relative;background:#000;">
-                        <iframe id="tv-frame"
-                            src="${initVid ? `https://www.youtube.com/embed/${encodeURIComponent(initVid)}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${currentOrigin}` : 'about:blank'}"
-                            style="position:absolute;inset:0;width:100%;height:100%;border:0;"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                            allowfullscreen
-                            referrerpolicy="strict-origin-when-cross-origin">
-                        </iframe>
+                    <div id="tv-stage" style="flex:1;position:relative;background:#000;">
+                        <div id="tv-yt-player" style="position:absolute;inset:0;width:100%;height:100%;"></div>
                     </div>
                 `;
 
+                let tvPlayer = null;
+                let tvApiReady = false;
+                let pendingTvVideoId = initVid || '';
+                let pendingTvAction = initVid ? 'play' : 'idle';
                 let lastCmdTs = 0;
+
+                function buildTvEmbedUrl(videoId) {
+                    const originParam = currentOrigin ? `&origin=${currentOrigin}` : '';
+                    return `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&playsinline=1&enablejsapi=1${originParam}`;
+                }
+
+                function ensureTvFallbackIframe(videoId) {
+                    const stage = document.getElementById('tv-stage');
+                    if (!stage) return;
+                    let frame = document.getElementById('tv-frame');
+                    if (!frame) {
+                        frame = document.createElement('iframe');
+                        frame.id = 'tv-frame';
+                        frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;';
+                        frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+                        frame.setAttribute('allowfullscreen', '');
+                        frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                        stage.appendChild(frame);
+                    }
+                    frame.src = videoId ? buildTvEmbedUrl(videoId) : 'about:blank';
+                }
+
+                function mountTvPlayer(videoId) {
+                    if (!tvApiReady || typeof YT === 'undefined' || !YT.Player) {
+                        ensureTvFallbackIframe(videoId);
+                        return;
+                    }
+                    const oldFrame = document.getElementById('tv-frame');
+                    if (oldFrame) oldFrame.remove();
+
+                    if (tvPlayer && typeof tvPlayer.loadVideoById === 'function') {
+                        try {
+                            tvPlayer.loadVideoById(videoId);
+                            return;
+                        } catch (e) {}
+                    }
+
+                    const playerVars = { autoplay: 1, controls: 1, rel: 0, playsinline: 1 };
+                    if (hasOrigin) playerVars.origin = window.location.origin;
+
+                    tvPlayer = new YT.Player('tv-yt-player', {
+                        videoId: videoId,
+                        host: 'https://www.youtube.com',
+                        playerVars: playerVars,
+                        events: {
+                            onStateChange: (e) => {
+                                if (e.data === 0) notifyControl('tv_ended');
+                            },
+                            onError: () => ensureTvFallbackIframe(videoId)
+                        }
+                    });
+                }
+
+                window.onYouTubeIframeAPIReady = function () {
+                    tvApiReady = true;
+                    if (pendingTvAction === 'play' && pendingTvVideoId) {
+                        mountTvPlayer(pendingTvVideoId);
+                    }
+                };
+
+                const ytScript = document.createElement('script');
+                ytScript.src = 'https://www.youtube.com/iframe_api';
+                ytScript.async = true;
+                document.head.appendChild(ytScript);
+
                 function applyTvCommand(cmd) {
                     if (!cmd || !cmd.ts || cmd.ts <= lastCmdTs) return;
                     lastCmdTs = cmd.ts;
-                    const frame = document.getElementById('tv-frame');
                     const titleEl = document.getElementById('tv-song-title');
-                    if (!frame || !titleEl) return;
 
                     if (cmd.action === 'stop') {
-                        frame.src = 'about:blank';
-                        titleEl.textContent = 'Đã Dừng (STOP)';
+                        pendingTvAction = 'stop';
+                        pendingTvVideoId = '';
+                        if (titleEl) titleEl.textContent = 'Đã Dừng (STOP)';
+                        if (tvPlayer && typeof tvPlayer.stopVideo === 'function') {
+                            try { tvPlayer.stopVideo(); } catch (e) {}
+                        }
+                        const frame = document.getElementById('tv-frame');
+                        if (frame) frame.src = 'about:blank';
                         return;
                     }
+
                     if (cmd.videoId) {
-                        frame.src = `https://www.youtube.com/embed/${encodeURIComponent(cmd.videoId)}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${currentOrigin}`;
-                        titleEl.textContent = cmd.title || '';
+                        pendingTvAction = 'play';
+                        pendingTvVideoId = cmd.videoId;
+                        if (titleEl) titleEl.textContent = cmd.title || '';
+                        mountTvPlayer(cmd.videoId);
                     }
                 }
                 window.applyTvCommand = applyTvCommand;
