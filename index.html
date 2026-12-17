@@ -476,9 +476,44 @@
                             Kết Nối Phòng
                         </button>
                     </div>
+                    <div class="pt-2 border-t border-slate-800/80">
+                        <div class="text-[11px] font-semibold text-slate-400 mb-1.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-door-open text-neon-cyan"></i>
+                            <span>Mã phòng mẫu (chạm để điền nhanh):</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="selectSampleRoomCode('DHTA-4105')" class="px-2.5 py-1 rounded-lg bg-stage-800 hover:bg-stage-700 border border-neon-cyan/40 text-[11px] font-mono font-bold text-neon-cyan transition">
+                                DHTA-4105 <span class="font-sans font-normal text-slate-400">(Gia đình)</span>
+                            </button>
+                            <button type="button" onclick="selectSampleRoomCode('PHONG-KHACH-01')" class="px-2.5 py-1 rounded-lg bg-stage-800 hover:bg-stage-700 border border-slate-700 text-[11px] font-mono font-bold text-purple-200 transition">
+                                PHONG-KHACH-01 <span class="font-sans font-normal text-slate-400">(Tiếp khách)</span>
+                            </button>
+                            <button type="button" onclick="selectSampleRoomCode('TIEC-CUOI-TUAN')" class="px-2.5 py-1 rounded-lg bg-stage-800 hover:bg-stage-700 border border-slate-700 text-[11px] font-mono font-bold text-pink-200 transition">
+                                TIEC-CUOI-TUAN <span class="font-sans font-normal text-slate-400">(Cuối tuần)</span>
+                            </button>
+                            <button type="button" onclick="selectSampleRoomCode('PHONG-RIENG-A')" class="px-2.5 py-1 rounded-lg bg-stage-800 hover:bg-stage-700 border border-slate-700 text-[11px] font-mono font-bold text-emerald-200 transition">
+                                PHONG-RIENG-A <span class="font-sans font-normal text-slate-400">(Khách mời)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none px-2 py-1 rounded-lg bg-stage-900 border border-slate-700/80 hover:border-neon-cyan/50 transition">
+                            <input type="checkbox" id="opt-room-open-tv" onchange="saveRoomLinkOpts()" class="rounded accent-pink-500">
+                            <span>Tự mở TV khi vào link</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none px-2 py-1 rounded-lg bg-stage-900 border border-slate-700/80 hover:border-neon-cyan/50 transition">
+                            <input type="checkbox" id="opt-room-close-other" onchange="saveRoomLinkOpts()" class="rounded accent-cyan-400">
+                            <span>Đóng tab cũ</span>
+                        </label>
+                    </div>
+
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
                         <button type="button" onclick="copyRoomCode()" class="text-xs text-neon-cyan hover:underline flex items-center gap-1.5">
                             <i class="fa-regular fa-copy"></i> Sao chép Mã Phòng
+                        </button>
+                        <button type="button" onclick="copyRoomShareUrl()" class="text-xs font-semibold text-pink-300 hover:underline flex items-center gap-1.5">
+                            <i class="fa-solid fa-link"></i> Sao chép Link vào thẳng phòng
                         </button>
                         <div class="flex items-center gap-3">
                             <button type="button" onclick="forcePullFromCloud()" class="text-xs text-emerald-300 hover:underline flex items-center gap-1.5">
@@ -694,6 +729,7 @@
             modal.classList.add('flex');
             if (id === 'modal-sync') {
                 switchSyncModalTab(tab);
+                if (typeof window.loadRoomLinkOpts === 'function') window.loadRoomLinkOpts();
                 if (typeof window.exportJsonToBox === 'function') window.exportJsonToBox();
             }
         }
@@ -792,9 +828,16 @@
             try {
                 const app = initializeApp(DEFAULT_FIREBASE_CONFIG);
                 db = getFirestore(app);
-                const savedRoom = (window.safeGetItem('karaoke_dhta_room_code') || window.state.roomCode || 'DHTA-4105')
+                const urlRoomParam = (urlParams.get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+                const savedRoom = urlRoomParam || (window.safeGetItem('karaoke_dhta_room_code') || window.state.roomCode || 'DHTA-4105')
                     .trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'DHTA-4105';
                 window.state.roomCode = savedRoom;
+                if (urlRoomParam) {
+                    window.state.remoteControl = true;
+                    window.saveLocalState();
+                    const remoteToggleEl = document.getElementById('cloud-remote-sync-toggle');
+                    if (remoteToggleEl) remoteToggleEl.checked = true;
+                }
                 const roomInput = document.getElementById('input-room-code');
                 if (roomInput) roomInput.value = savedRoom;
                 subscribeRoom(savedRoom);
@@ -990,6 +1033,12 @@
         function loadInitialData() {
             try {
                 const params = new URLSearchParams(window.location.search || '');
+                const roomParam = (params.get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+                if (roomParam) {
+                    state.roomCode = roomParam;
+                    state.remoteControl = true;
+                    safeSetItem('karaoke_dhta_room_code', roomParam);
+                }
                 const encodedParam = params.get('karaoke_data');
                 if (encodedParam) {
                     const decodedJson = decodeURIComponent(escape(atob(encodedParam)));
@@ -1440,11 +1489,17 @@
 
             // KHỞI CHẠY GIAO DIỆN ĐIỀU KHIỂN CHÍNH
             loadInitialData();
+            const initialRoomParam = (new URLSearchParams(window.location.search || '').get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            if (initialRoomParam) {
+                setTimeout(() => handleRoomLinkEntry(initialRoomParam), 250);
+            }
             bindStaticEvents();
             applyServerButtonStyle(state.ytServer);
             renderSingerTabs();
             renderUpNextQueue();
             renderPlaylist();
+
+            if (typeof window.loadRoomLinkOpts === 'function') window.loadRoomLinkOpts();
 
             const remoteToggle = document.getElementById('cloud-remote-sync-toggle');
             if (remoteToggle) remoteToggle.checked = state.remoteControl;
@@ -2041,25 +2096,40 @@
                 </button>
             `;
 
+            const canDeleteSinger = state.singers.length > 1;
             state.singers.forEach(singer => {
                 const count = state.playlist.filter(s => Array.isArray(s.favorites) && s.favorites.includes(singer)).length;
                 const active = state.activeSinger === singer;
                 html += `
-                    <button type="button" data-singer-tab="${escapeHtml(singer)}" class="px-2.5 py-1 rounded-xl text-xs font-bold shrink-0 transition flex items-center gap-1.5 ${
+                    <div class="inline-flex items-center rounded-xl shrink-0 overflow-hidden ${
                         active
                             ? 'bg-gradient-to-r from-neon-purple to-neon-pink text-white shadow'
-                            : 'bg-stage-950 text-slate-300 hover:text-white border border-slate-800'
+                            : 'bg-stage-950 text-slate-300 border border-slate-800'
                     }">
-                        <i class="fa-solid fa-heart text-[10px] ${active ? 'text-white' : 'text-neon-pink'}"></i>
-                        <span>${escapeHtml(singer)}</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] ${active ? 'bg-black/25 text-white' : 'bg-stage-800 text-slate-400'}">${count}</span>
-                    </button>
+                        <button type="button" data-singer-tab="${escapeHtml(singer)}" class="px-2.5 py-1 text-xs font-bold flex items-center gap-1.5 transition hover:opacity-95">
+                            <i class="fa-solid fa-heart text-[10px] ${active ? 'text-white' : 'text-neon-pink'}"></i>
+                            <span>${escapeHtml(singer)}</span>
+                            <span class="px-1.5 py-0.2 rounded-full text-[10px] ${active ? 'bg-black/25 text-white' : 'bg-stage-800 text-slate-400'}">${count}</span>
+                        </button>
+                        ${canDeleteSinger ? `
+                        <button type="button" data-delete-singer="${escapeHtml(singer)}" title="Xóa tên người hát ${escapeHtml(singer)}" class="px-1.5 py-1 text-[10px] transition ${
+                            active ? 'hover:bg-black/25 text-white/90 hover:text-white' : 'hover:bg-rose-950/60 text-slate-500 hover:text-rose-300'
+                        }">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>` : ''}
+                    </div>
                 `;
             });
 
             tabsEl.innerHTML = html;
             tabsEl.querySelectorAll('button[data-singer-tab]').forEach(btn => {
                 btn.addEventListener('click', () => selectSingerTab(btn.getAttribute('data-singer-tab')));
+            });
+            tabsEl.querySelectorAll('button[data-delete-singer]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteSinger(btn.getAttribute('data-delete-singer'));
+                });
             });
 
             const titleEl = document.getElementById('playlist-section-title');
@@ -2299,6 +2369,49 @@
                 : '<i class="fa-solid fa-list-ul text-emerald-400 text-[11px]"></i><span class="hidden sm:inline">Bảng Chọn Bài</span>';
         }
 
+        function selectSampleRoomCode(code) {
+            const input = document.getElementById('input-room-code');
+            if (input) input.value = code;
+            connectToFamilyRoom();
+        }
+        window.selectSampleRoomCode = selectSampleRoomCode;
+
+        function deleteSinger(singerName) {
+            if (!singerName || !Array.isArray(state.singers)) return;
+            if (state.singers.length <= 1) {
+                showToast('Cần giữ lại ít nhất 1 người hát trong danh sách!', 'error');
+                return;
+            }
+            if (!confirm(`Xóa người hát "${singerName}" khỏi tab Favorite? Các bài hát vẫn được giữ trong danh sách chung.`)) return;
+
+            state.singers = state.singers.filter(s => s !== singerName);
+            if (state.favorites && typeof state.favorites === 'object') {
+                delete state.favorites[singerName];
+            }
+            if (Array.isArray(state.playlist)) {
+                state.playlist.forEach(song => {
+                    if (Array.isArray(song.favorites)) {
+                        song.favorites = song.favorites.filter(f => f !== singerName);
+                    }
+                });
+            }
+
+            const fallbackSinger = state.singers[0] || 'Duy Hinh';
+            if (state.currentSingerForView === singerName) {
+                state.currentSingerForView = fallbackSinger;
+            }
+            if (state.activeSinger === singerName) {
+                state.activeSinger = 'all';
+            }
+
+            persistState(false);
+            renderSingerTabs();
+            renderPlaylist();
+            updatePlayerUI();
+            showToast(`Đã xóa tên người hát "${singerName}".`, 'info');
+        }
+        window.deleteSinger = deleteSinger;
+
         function generateRandomRoomCode() {
             const num = Math.floor(1000 + Math.random() * 9000);
             document.getElementById('input-room-code').value = `DHTA-${num}`;
@@ -2326,6 +2439,93 @@
             document.body.removeChild(tmp);
             showToast(`Đã sao chép Mã Phòng: ${code}`, 'success');
         }
+
+        function buildRoomShareUrl(customCode = '') {
+            const raw = customCode || (document.getElementById('input-room-code')?.value) || state.roomCode || 'DHTA-4105';
+            const cleanCode = raw.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'DHTA-4105';
+            const baseUrl = window.location.href.split('?')[0];
+            const url = new URL(baseUrl);
+            url.searchParams.set('room', cleanCode);
+
+            const autoOpenTv = Boolean(document.getElementById('opt-room-open-tv')?.checked);
+            const closeOtherTab = Boolean(document.getElementById('opt-room-close-other')?.checked);
+            if (autoOpenTv) url.searchParams.set('open_tv', '1');
+            if (closeOtherTab) url.searchParams.set('close_other', '1');
+
+            return url.toString();
+        }
+        window.buildRoomShareUrl = buildRoomShareUrl;
+
+        const ROOM_LINK_OPTS_KEY = 'karaoke_dhta_room_link_opts_v1';
+
+        function saveRoomLinkOpts() {
+            const autoOpenTv = Boolean(document.getElementById('opt-room-open-tv')?.checked);
+            const closeOtherTab = Boolean(document.getElementById('opt-room-close-other')?.checked);
+            safeSetItem(ROOM_LINK_OPTS_KEY, JSON.stringify({
+                openTv: autoOpenTv,
+                closeOther: closeOtherTab
+            }));
+        }
+        window.saveRoomLinkOpts = saveRoomLinkOpts;
+
+        function loadRoomLinkOpts() {
+            const tvCb = document.getElementById('opt-room-open-tv');
+            const closeCb = document.getElementById('opt-room-close-other');
+            if (!tvCb && !closeCb) return;
+            try {
+                const raw = safeGetItem(ROOM_LINK_OPTS_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (tvCb && typeof parsed.openTv === 'boolean') tvCb.checked = parsed.openTv;
+                if (closeCb && typeof parsed.closeOther === 'boolean') closeCb.checked = parsed.closeOther;
+            } catch (e) {}
+        }
+        window.loadRoomLinkOpts = loadRoomLinkOpts;
+
+        function copyRoomShareUrl(customCode = '') {
+            saveRoomLinkOpts();
+            const shareUrl = buildRoomShareUrl(customCode);
+            const parsed = new URL(shareUrl);
+            const cleanCode = parsed.searchParams.get('room') || state.roomCode;
+            const extras = [];
+            if (parsed.searchParams.get('open_tv') === '1') extras.push('Tự mở TV');
+            if (parsed.searchParams.get('close_other') === '1') extras.push('Đóng tab cũ');
+            const suffix = extras.length > 0 ? ` (${extras.join(' + ')})` : '';
+
+            const tmp = document.createElement('input');
+            tmp.value = shareUrl;
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            document.body.removeChild(tmp);
+            showToast(`Đã sao chép Link phòng ${cleanCode}${suffix}!`, 'success');
+        }
+        window.copyRoomShareUrl = copyRoomShareUrl;
+
+        function handleRoomLinkEntry(roomCode) {
+            if (!roomCode) return;
+            const cleanCode = String(roomCode).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            if (!cleanCode) return;
+
+            // Nếu đang ở một cửa sổ/tab phụ không phải tab chính DHTA_TV, cố gắng đóng bớt tab phụ nếu có cờ ?close_other=1
+            const urlParams = new URLSearchParams(window.location.search || '');
+            if (urlParams.get('close_other') === '1' && window.opener && !window.opener.closed) {
+                try { window.opener.close(); } catch (e) {}
+            }
+
+            // Hiển thị thông báo chào mừng & xác nhận đã bật Điều Khiển Từ Xa Qua Cloud cho phòng này
+            showToast(`Đã vào thẳng phòng ${cleanCode} • Điều khiển từ xa đã bật sẵn!`, 'success');
+
+            // Nếu URL có ?open_tv=1 thì tự mở cửa sổ Màn Hình TV sau khi tải xong
+            if (urlParams.get('open_tv') === '1') {
+                setTimeout(() => {
+                    if (typeof window.openTvScreen === 'function') {
+                        window.openTvScreen();
+                    }
+                }, 600);
+            }
+        }
+        window.handleRoomLinkEntry = handleRoomLinkEntry;
 
         async function forcePullFromCloud() {
             if (window.cloudSync && typeof window.cloudSync.pullFromCloud === 'function') {
