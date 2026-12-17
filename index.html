@@ -314,6 +314,10 @@
                         <i class="fa-solid fa-bolt"></i>
                         <span>+ Vào List Chờ</span>
                     </button>
+                    <button type="button" id="btn-paste-one-tap-queue" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 font-bold text-xs transition flex items-center justify-center gap-1 shrink-0" title="Đọc link YouTube vừa copy và đẩy thẳng vào List Chờ chỉ với 1 chạm">
+                        <i class="fa-regular fa-paste"></i>
+                        <span>Dán 1 Chạm</span>
+                    </button>
                 </div>
 
                 <div id="queue-search-results" class="space-y-1.5 max-h-[190px] overflow-y-auto pr-0.5"></div>
@@ -1136,6 +1140,27 @@
             });
         }
 
+        const YOUTUBE_API_KEY = 'AIzaSyDv7nRhuGkGvL2sq4b1sgvLC_iSNWqFK6A';
+
+        async function pasteAndAddToQueueOneTap() {
+            const singerSel = document.getElementById('input-queue-singer');
+            const singer = singerSel ? singerSel.value : '';
+            try {
+                const text = await navigator.clipboard.readText();
+                const videoId = extractYouTubeId(text);
+                if (!videoId) {
+                    showToast('Trong bộ nhớ tạm chưa có link YouTube hợp lệ!', 'error');
+                    return;
+                }
+                showToast('Đang lấy tên bài & thêm vào List Chờ...', 'info');
+                const title = await fetchSongTitleSafe(videoId);
+                addVideoDirectlyToQueue(videoId, title, singer);
+            } catch (err) {
+                showToast('Hãy cho phép Safari dán từ bộ nhớ tạm (Paste) hoặc dùng ô nhập bên cạnh.', 'info');
+            }
+        }
+        window.pasteAndAddToQueueOneTap = pasteAndAddToQueueOneTap;
+
         async function searchYouTubeForQueue() {
             const input = document.getElementById('input-queue-search');
             const resultsEl = document.getElementById('queue-search-results');
@@ -1145,37 +1170,65 @@
             const query = input.value.trim();
             const singer = singerSel ? singerSel.value : '';
             if (!query) {
-                showToast('Nhập tên bài hát cần tìm (vd: Boulevard, Bolero karaoke)...', 'info');
+                showToast('Nhập tên bài hát cần tìm (vd: Đời đá vàng, Bolero karaoke)...', 'info');
                 input.focus();
                 return;
             }
 
+            // Nếu người dùng dán thẳng link/ID YouTube -> xử lý luôn
             const directId = extractYouTubeId(query);
             if (directId) {
                 const title = await fetchSongTitleSafe(directId);
-                renderQueueSearchCards([{ videoId: directId, title }], singer, '', []);
+                addVideoDirectlyToQueue(directId, title, singer);
+                input.value = '';
+                resultsEl.innerHTML = '';
                 return;
             }
 
-            resultsEl.innerHTML = `<div class="text-center py-2 text-xs text-cyan-300"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang tìm "${escapeHtml(query)}"...</div>`;
+            resultsEl.innerHTML = `<div class="text-center py-3 text-xs text-cyan-300"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang tìm "${escapeHtml(query)} karaoke" trực tiếp...</div>`;
 
             const candidates = [];
             const seenIds = new Set();
-
             function addCandidate(vid, ttl) {
                 if (!vid || !/^[a-zA-Z0-9_-]{11}$/.test(vid) || seenIds.has(vid)) return;
                 seenIds.add(vid);
                 candidates.push({ videoId: vid, title: ttl || `Karaoke ${vid}` });
             }
 
+            // 1. Ưu tiên tìm trong thư viện đã lưu của gia đình trước (tốn 0 quota)
             state.playlist.forEach(s => {
                 if (s.title && s.title.toLowerCase().includes(query.toLowerCase())) {
                     addCandidate(s.videoId, s.title);
                 }
             });
 
-            const suggestions = await fetchYouTubeSuggestions(`${query} karaoke`);
-            renderQueueSearchCards(candidates, singer, query, suggestions);
+            // 2. Gọi YouTube Data API v3 để lấy kết quả trực tiếp ngay trên iPad
+            if (YOUTUBE_API_KEY && !YOUTUBE_API_KEY.includes('DÁN_YOUTUBE_API_KEY')) {
+                try {
+                    const apiUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&q=${encodeURIComponent(query + ' karaoke')}&key=${encodeURIComponent(YOUTUBE_API_KEY)}`;
+                    const res = await fetch(apiUrl);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data.items)) {
+                            data.items.forEach(item => {
+                                const vid = item?.id?.videoId;
+                                const rawTitle = item?.snippet?.title || '';
+                                // Giải mã các ký tự HTML đặc biệt như &amp; &quot; &#39;
+                                const txt = document.createElement('textarea');
+                                txt.innerHTML = rawTitle;
+                                addCandidate(vid, txt.value);
+                            });
+                        }
+                    } else {
+                        console.warn('YouTube API lỗi:', res.status);
+                    }
+                } catch (err) {
+                    console.warn('Không gọi được YouTube API:', err);
+                }
+            }
+
+            const suggestions = candidates.length < 3 ? await fetchYouTubeSuggestions(`${query} karaoke`) : [];
+            renderQueueSearchCards(candidates, singer, candidates.length === 0 ? query : '', suggestions);
         }
 
         function renderQueueSearchCards(items, singer, rawQuery, suggestions) {
@@ -1280,6 +1333,9 @@
 
             const btnQuickAddQueue = document.getElementById('btn-quick-add-queue');
             if (btnQuickAddQueue) btnQuickAddQueue.addEventListener('click', quickAddLinkToQueue);
+
+            const btnPasteOneTapQueue = document.getElementById('btn-paste-one-tap-queue');
+            if (btnPasteOneTapQueue) btnPasteOneTapQueue.addEventListener('click', pasteAndAddToQueueOneTap);
 
             const queueSearchInput = document.getElementById('input-queue-search');
             if (queueSearchInput) {
