@@ -843,7 +843,12 @@
                         if (window.state.remoteControl && data.remotePlay && data.remotePlay.timestamp) {
                             if (data.remotePlay.timestamp > (window.state.lastRemoteTs || 0)) {
                                 window.state.lastRemoteTs = data.remotePlay.timestamp;
-                                if (data.remotePlay.songId && typeof window.selectAndPlaySong === 'function') {
+
+                                if (data.remotePlay.action === 'stop') {
+                                    if (typeof window.stopAllPlayback === 'function') {
+                                        window.stopAllPlayback(true, false);
+                                    }
+                                } else if (data.remotePlay.songId && typeof window.selectAndPlaySong === 'function') {
                                     window.selectAndPlaySong(data.remotePlay.songId, false);
                                 }
                             }
@@ -859,7 +864,7 @@
             }
         }
 
-        async function pushToCloud(triggerRemotePlay = false) {
+        async function pushToCloud(triggerRemoteAction = false) {
             if (!db || isApplyingRemote) return false;
             const cleanCode = window.state.roomCode || 'DHTA-4105';
             try {
@@ -872,11 +877,17 @@
                     favorites: window.state.favorites,
                     updatedAt: Date.now()
                 };
-                if (triggerRemotePlay) {
+
+                if (triggerRemoteAction === 'stop') {
                     const ts = Date.now();
                     window.state.lastRemoteTs = ts;
-                    payload.remotePlay = { songId: window.state.currentSongId, timestamp: ts };
+                    payload.remotePlay = { action: 'stop', songId: null, timestamp: ts };
+                } else if (triggerRemoteAction === true || triggerRemoteAction === 'play') {
+                    const ts = Date.now();
+                    window.state.lastRemoteTs = ts;
+                    payload.remotePlay = { action: 'play', songId: window.state.currentSongId, timestamp: ts };
                 }
+
                 await setDoc(roomRef, payload, { merge: true });
                 setCloudBadge('online', `Cloud: ${cleanCode}`);
                 return true;
@@ -1498,11 +1509,15 @@
             }
         }
 
-        function stopAllPlayback(silent = false) {
+        function stopAllPlayback(silent = false, broadcastRemote = true) {
             hideYtFallback();
             teardownYouTubePlayers();
             updatePlaybackStatusBadge(true);
             sendTvCommand({ action: 'stop' });
+
+            if (broadcastRemote && state.remoteControl && window.cloudSync && typeof window.cloudSync.pushToCloud === 'function') {
+                window.cloudSync.pushToCloud('stop');
+            }
             if (!silent) showToast('Đã dừng hẳn bài nhạc trên cả màn hình chính và TV.', 'info');
         }
         window.stopAllPlayback = stopAllPlayback;
