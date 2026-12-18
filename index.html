@@ -1059,11 +1059,16 @@
             tvChannel.onmessage = (e) => handleTvMessage(e.data);
         }
         window.addEventListener('message', (e) => handleTvMessage(e.data));
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'karaoke_dhta_tv_event' && e.newValue) {
+                try { handleTvMessage(JSON.parse(e.newValue)); } catch (err) {}
+            }
+        });
 
         function handleAutoAdvanceNext() {
             if (autoNextGuard || state.isStopped) return;
             autoNextGuard = true;
-            setTimeout(() => { autoNextGuard = false; }, 1200);
+            setTimeout(() => { autoNextGuard = false; }, 2000);
 
             if (Array.isArray(state.upNextQueue) && state.upNextQueue.length > 0) {
                 playNextSong();
@@ -1599,6 +1604,7 @@
                 const tvCh = ('BroadcastChannel' in window) ? new BroadcastChannel('karaoke_dhta_tv_channel') : null;
                 function notifyControl(action) {
                     const msg = { action, ts: Date.now() };
+                    try { localStorage.setItem('karaoke_dhta_tv_event', JSON.stringify(msg)); } catch (err) {}
                     if (tvCh) {
                         try { tvCh.postMessage(msg); } catch (err) {}
                     }
@@ -1933,10 +1939,21 @@
             return state.playlist.find(s => s.id === state.currentSongId) || state.playlist[0];
         }
 
+        let lastPlayedSongId = null;
+        let lastPlayedAt = 0;
+
         function selectAndPlaySong(songId, broadcastRemote = true) {
             if (!Array.isArray(state.playlist) || state.playlist.length === 0) return;
             const song = state.playlist.find(s => s.id === songId) || state.playlist[0];
 
+            const now = Date.now();
+            if (!broadcastRemote && song.id === lastPlayedSongId && (now - lastPlayedAt) < 1500 && !state.isStopped) {
+                return;
+            }
+            lastPlayedSongId = song.id;
+            lastPlayedAt = now;
+
+            state.isStopped = false;
             teardownYouTubePlayers();
             state.currentSongId = song.id;
 
@@ -1950,15 +1967,27 @@
         window.selectAndPlaySong = selectAndPlaySong;
 
         function playNextSong() {
+            state.isStopped = false;
             if (Array.isArray(state.upNextQueue) && state.upNextQueue.length > 0) {
                 const nextQueued = state.upNextQueue.shift();
-                persistState(false);
                 renderUpNextQueue();
 
-                const inLibrary = state.playlist.find(s => s.id === nextQueued.songId || s.videoId === nextQueued.videoId);
-                if (inLibrary) {
-                    selectAndPlaySong(inLibrary.id, true);
-                    showToast(`Đang phát bài kế tiếp: ${inLibrary.title}`, 'success');
+                let targetSong = state.playlist.find(s => s.id === nextQueued.songId || s.videoId === nextQueued.videoId);
+                if (!targetSong && nextQueued.videoId) {
+                    targetSong = {
+                        id: nextQueued.songId || `song-${Date.now()}`,
+                        videoId: nextQueued.videoId,
+                        title: nextQueued.title || `Karaoke (${nextQueued.videoId})`,
+                        favorites: nextQueued.singer ? [nextQueued.singer] : []
+                    };
+                    state.playlist.unshift(targetSong);
+                }
+
+                persistState(false);
+
+                if (targetSong) {
+                    selectAndPlaySong(targetSong.id, true);
+                    showToast(`Đang phát bài kế tiếp: ${targetSong.title}`, 'success');
                     return;
                 }
             }
